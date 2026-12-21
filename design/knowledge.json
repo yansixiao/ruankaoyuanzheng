@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "goal": "玩家反复作答软考信息系统项目管理师（第4版）各章单选题后，能记住并区分第1至第25章及超纲知识点的关键概念与规则；每道题答后立即看到正确答案与解析。",
+  "player": "正在备考软考高项（信息系统项目管理师）第4版的考生，可能是零基础或在职备考，用碎片时间和整块时间刷题。",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "题库每道可作答题均为单选题，只有一个正确选项（ans[0]）；作答后按题库答案判定对错并展示解析。",
+      "kind": "fact",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "题库站点抓取时答案正常，可作答 3778 题的答案索引唯一；第21章 1 条为专题提示，不是题。",
+      "misconception": "凭印象选一个看起来眼熟的选项，不核对题干中的限定词（如“不包括”“首要”“直接”）。",
+      "source": "题库站点 http://m.zqs3.top/index/exercises/xmind 第4版全部26章列表导出的 list*.json，字段 q/opts/ans/ana。",
+      "dependsOn": [],
+      "mechanic": "点击选项或按 1-9/A-H → 规则判定 picked===a → 更新正确数/错误数、连对、错题本/收藏，并显示解析；答后选项锁定。",
+      "verification": "game/core.js 的 gaStep 与 game/app.js 的 answerQuiz；requirements.json R2 的 state 检查；qa/subsets/launch-render-input/verification.json。"
+    },
+    {
+      "id": "K2",
+      "statement": "第4版教材内容按 26 章组织：第1-25章对应第1-25章知识点，另有「超纲知识点」；第21章「项目管理科学基础」在题库站点只提供计算题专题提示。",
+      "kind": "fact",
+      "role": "fixed",
+      "fixedReason": "章节编号、名称与题量直接来自题库站点，不在游戏中改变；否则无法与用户备考的第四版教材对齐。",
+      "boundary": "exact",
+      "misconception": "把超纲知识点当作可忽略的内容，或把第21章提示当作可刷题库。",
+      "source": "题库站点 chapters 元数据与 game/data/questions.js 的 chapters 数组（26 项，count 分别为 138/163/82/111/216/117/78/177/185/146/140/168/190/124/180/149/122/179/133/125/0/110/131/76/99/439）。",
+      "dependsOn": [],
+      "mechanic": "首页章节地图渲染 26 张章节卡，每张显示所属章、可作答题量与掌握度；第21章卡片标注专题提示并可查看提示。"
+    },
+    {
+      "id": "K3",
+      "statement": "章节闯关与首领战以 3 心容错：答错扣 1 心（护心镜可抵挡，还魂丹可复活 1 心），心耗尽即失败；首领战答对扣首领 1 血，首领 8 血，答对 8 题即胜。",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "这是游戏化规则，不是软考真实评分规则；真实考试为 75 题总分 75、45 分及格、150 分钟。",
+      "misconception": "以为可以无限试错，忽视错题回顾与知识点掌握。",
+      "source": "game/app.js 的 startChapter/startBoss/loseHeart/answerQuiz；本游戏设计（非教材规则）。",
+      "dependsOn": ["K1"],
+      "mechanic": "错误答案使 hearts 减 1 或触发道具；首领战正确答案使 bossHp 减 1；终局后进入 summary 并给出错题回顾。"
+    },
+    {
+      "id": "K4",
+      "statement": "全真模考 75 题、150 分钟，按章节题量比例分配题目；答对 45 题及以上为通过。随堂小测 20 题、30 分钟，正确率 60% 及以上为通过。",
+      "kind": "fact",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "题量与及格线按软考高项机考常规设置（75 题/45 分及格/150 分钟）；章节配额按题库各章题量比例分配，是训练用简化。",
+      "misconception": "用固定章节顺序作答而忽略按章节均摊配额，导致某些章几乎没练到。",
+      "source": "game/app.js 的 apportion/beginExam/submitExam；requirements.json R4。",
+      "dependsOn": ["K1", "K2"],
+      "mechanic": "试炼页点击全真模考 → 按章配额抽题 → 考试计时与答题卡跳转 → 交卷计算通过与否、逐章得分与错题。"
+    },
+    {
+      "id": "K5",
+      "statement": "错题本自动收集所有答错的题目（含每日一题），答对该题后从错题本移除；收藏夹手动收藏题目；掌握度按每道题连续答对 2 次（streak≥2）计算。",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "掌握度是游戏内复习指标，不是考试预测分数。",
+      "misconception": "只刷新题不回顾错题，或者只做对一次就认为已掌握。",
+      "source": "game/core.js 的 recordAnswer；game/util.js 的 chapterStats；本游戏设计。",
+      "dependsOn": ["K1", "K2"],
+      "mechanic": "错题在修炼页错题本中按最近错误排序，可随机重练或进入本章错题重练；连续答对两次后章节掌握数增加。"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f20" />
+  <title>高项远征 · 信息系统项目管理师（第4版）</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 夜书院：星、月、云、山 -->
+  <div id="bg" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="stars stars-2"></div>
+    <div class="cloud cloud-a"></div>
+    <div class="cloud cloud-b"></div>
+    <div class="cloud cloud-c"></div>
+    <div class="dust" id="dust-layer"></div>
+    <svg class="ridge ridge-back" viewBox="0 0 1440 380" preserveAspectRatio="none">
+      <path d="M0 300 C 120 250 180 230 260 250 C 340 268 380 200 470 190 C 540 182 600 240 680 250 C 760 260 800 150 900 140 C 980 132 1040 220 1120 240 C 1200 260 1280 190 1360 200 C 1400 205 1425 220 1440 230 L1440 380 L0 380 Z" fill="#0a0e1e" opacity=".72"/>
+    </svg>
+    <svg class="ridge ridge-front" viewBox="0 0 1440 380" preserveAspectRatio="none">
+      <path d="M0 340 C 140 290 220 300 320 275 C 420 250 500 300 600 310 C 720 322 800 250 920 260 C 1040 270 1100 320 1200 300 C 1300 280 1380 300 1440 320 L1440 380 L0 380 Z" fill="#070a15" opacity=".92"/>
+    </svg>
+  </div>
+
+  <header id="topbar" class="topbar"></header>
+  <main id="screen" class="screen"></main>
+  <nav id="bottom-nav" class="bottom-nav" aria-label="主导航"></nav>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <script src="data/questions.js"></script>
+  <script src="data/calc.js"></script>
+  <script src="data/calc-extra.js"></script>
+  <script src="data/case.js"></script>
+  <script src="data/exam.js"></script>
+  <script src="data/know-a.js"></script>
+  <script src="data/know-b.js"></script>
+  <script src="data/know-c.js"></script>
+  <script src="data/know-d.js"></script>
+  <script src="data/know-e.js"></script>
+  <script src="data/itto.js"></script>
+<script src="data/itto-detail.js"></script>
+  <script src="util.js"></script>
+  <script src="core.js"></script>
+  <script src="views.js"></script>
+  <script src="dojo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

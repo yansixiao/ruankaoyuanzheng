@@ -1,0 +1,1083 @@
+/* 高项远征 · 应用控制器：会话、考试、事件、启动 */
+'use strict';
+
+/* ================= 章节会话 ================= */
+function chapterPool(cid) {
+  return (CH_QS.get(Number(cid)) || []).slice();
+}
+
+function startSession(opts) {
+  if (!opts || !opts.qs || !opts.qs.length) {
+    toast('没有可用的题目', 'bad', 'x');
+    return false;
+  }
+  closeModal();
+  ui.origin = (NAV_IDS.indexOf(view) >= 0) ? view : (ui.origin || 'home');
+  const qs = opts.qs.slice();
+  session = {
+    mode: opts.mode,
+    title: opts.title,
+    qs: qs,
+    idx: 0,
+    answers: {},
+    picked: null,
+    revealed: false,
+    hearts: opts.maxHearts || 0,
+    maxHearts: opts.maxHearts || 0,
+    bossHp: opts.bossHp || 0,
+    maxBossHp: opts.bossHp || 0,
+    bossName: opts.bossName || '',
+    bossHit: false,
+    combo: 0,
+    maxCombo: 0,
+    right: 0,
+    wrong: 0,
+    eliminated: [],
+    hint: '',
+    chapterId: opts.chapterId != null ? opts.chapterId : null,
+    gained: { xp: 0, coins: 0 },
+    deadline: opts.deadline || 0,
+    timedSec: opts.timedSec || 0,
+    startedAt: Date.now(),
+    finished: false,
+    win: false,
+    stars: 0,
+    reason: '',
+    replay: opts.replay || { type: opts.mode, cid: opts.chapterId != null ? opts.chapterId : null },
+    achUnlocked: [],
+    reviveUsed: false,
+    firstBossKill: false
+  };
+  view = 'quiz';
+  closeModal();
+  render();
+  scrollTop();
+  return true;
+}
+
+function startChapter(cid) {
+  cid = Number(cid);
+  const c = CH_BY_ID.get(cid);
+  if (!c) return false;
+  const pool = chapterPool(cid);
+  if (!pool.length) { toast('本章暂无题目', 'info', 'book'); return false; }
+  const qs = shuffle(pool).slice(0, Math.min(10, pool.length));
+  return startSession({
+    mode: 'chapter',
+    title: chapterLabel(c) + ' · ' + c.title,
+    qs: qs,
+    maxHearts: 3,
+    chapterId: cid,
+    replay: { type: 'chapter', cid: cid }
+  });
+}
+
+function startBoss(cid) {
+  cid = Number(cid);
+  const c = CH_BY_ID.get(cid);
+  if (!c) return false;
+  const pool = chapterPool(cid);
+  if (!pool.length) { toast('本章暂无题目', 'info', 'book'); return false; }
+  const qs = shuffle(pool).slice(0, Math.min(10, pool.length));
+  return startSession({
+    mode: 'boss',
+    title: '首领战 · ' + c.boss,
+    qs: qs,
+    maxHearts: 3,
+    bossHp: 8,
+    bossName: c.boss,
+    chapterId: cid,
+    replay: { type: 'boss', cid: cid }
+  });
+}
+
+function startAll(cid) {
+  cid = Number(cid);
+  const c = CH_BY_ID.get(cid);
+  if (!c) return false;
+  const pool = chapterPool(cid);
+  if (!pool.length) { toast('本章暂无题目', 'info', 'book'); return false; }
+  return startSession({
+    mode: 'all',
+    title: c.title + ' · 全章刷题',
+    qs: shuffle(pool),
+    chapterId: cid,
+    replay: { type: 'all', cid: cid }
+  });
+}
+
+function startChapterWrong(cid) {
+  cid = Number(cid);
+  const c = CH_BY_ID.get(cid);
+  if (!c) return false;
+  const pool = chapterPool(cid).filter((q) => save.wrong[q.id]);
+  if (!pool.length) { toast('本章还没有错题', 'info', 'book'); return false; }
+  return startSession({
+    mode: 'chapterWrong',
+    title: '错题重练 · ' + c.title,
+    qs: shuffle(pool).slice(0, 20),
+    chapterId: cid,
+    replay: { type: 'chapterWrong', cid: cid }
+  });
+}
+
+function startWrongPractice() {
+  const pool = Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id)).map((id) => QUESTION_BY_ID.get(id));
+  if (!pool.length) { toast('错题本还是空的', 'info', 'book'); return false; }
+  return startSession({
+    mode: 'wrong',
+    title: '错题本 · 随机重练',
+    qs: shuffle(pool).slice(0, 20),
+    replay: { type: 'wrong' }
+  });
+}
+
+function startFavPractice() {
+  const pool = Object.keys(save.fav).map(Number).filter((id) => QUESTION_BY_ID.has(id)).map((id) => QUESTION_BY_ID.get(id));
+  if (!pool.length) { toast('收藏夹还是空的', 'info', 'star'); return false; }
+  return startSession({
+    mode: 'fav',
+    title: '收藏夹 · 随机重练',
+    qs: shuffle(pool).slice(0, 20),
+    replay: { type: 'fav' }
+  });
+}
+
+let dailyTrialCache = { date: '', qs: [] };
+function dailyTrialQuestions() {
+  const key = todayKey();
+  if (dailyTrialCache.date === key && dailyTrialCache.qs.length) return dailyTrialCache.qs.slice();
+  const rng = mulberry32(hashStr('gaoxiang-dailytrial-' + key));
+  const qs = seededShuffle(QUESTIONS.slice(), rng).slice(0, 10);
+  dailyTrialCache = { date: key, qs: qs };
+  return qs.slice();
+}
+
+function startDailyTrial() {
+  return startSession({
+    mode: 'dailytrial',
+    title: '每日一练 · 十题',
+    qs: dailyTrialQuestions(),
+    deadline: Date.now() + 10 * 60 * 1000,
+    timedSec: 10 * 60,
+    replay: { type: 'dailytrial' }
+  });
+}
+
+function startQuickTrial() {
+  return startSession({
+    mode: 'quicktrial',
+    title: '限时刷题 · 二十题',
+    qs: shuffle(QUESTIONS.slice()).slice(0, 20),
+    deadline: Date.now() + 30 * 60 * 1000,
+    timedSec: 30 * 60,
+    replay: { type: 'quicktrial' }
+  });
+}
+
+/* ================= 会话内操作 ================= */
+function loseHeart(s) {
+  if (!s) return true;
+  if (save.items.shield > 0) {
+    save.items.shield--;
+    persist();
+    toast('护心镜自动生效，挡下这一次掉心', 'good', 'shield');
+    return false;
+  }
+  s.hearts = Math.max(0, s.hearts - 1);
+  if (s.hearts <= 0 && !s.reviveUsed && save.items.revive > 0) {
+    s.reviveUsed = true;
+    save.items.revive--;
+    s.hearts = 1;
+    persist();
+    toast('还魂丹生效，复活 1 心', 'ach', 'revive');
+    sfx('ach');
+    return false;
+  }
+  return s.hearts <= 0;
+}
+
+function answerQuiz(idx) {
+  if (!session || session.finished || session.revealed) return;
+  const q = session.qs[session.idx];
+  if (!q) return;
+  if (idx < 0 || idx >= q.o.length) return;
+  if (session.eliminated && session.eliminated.indexOf(idx) >= 0) return;
+
+  const correct = idx === q.a;
+  session.answers[q.id] = { p: idx, c: correct };
+  session.picked = idx;
+  session.revealed = true;
+
+  if (correct) {
+    session.right++;
+    session.combo++;
+    session.maxCombo = Math.max(session.maxCombo, session.combo);
+  } else {
+    session.wrong++;
+    session.combo = 0;
+  }
+
+  const rw = recordAnswer(q, idx, correct, { mode: session.mode, combo: correct ? session.combo - 1 : 0 });
+  session.gained.xp += rw.xp;
+  session.gained.coins += rw.coins;
+
+  let dead = false;
+  if (session.maxBossHp > 0) {
+    if (correct) {
+      session.bossHp = Math.max(0, session.bossHp - 1);
+      session.bossHit = true;
+    } else {
+      dead = loseHeart(session);
+    }
+  } else if (session.maxHearts > 0 && !correct) {
+    dead = loseHeart(session);
+  }
+
+  const ach = checkAchievements();
+  if (ach.length) {
+    session.achUnlocked = session.achUnlocked.concat(ach);
+    notifyAchievements(ach);
+  }
+
+  sfx(correct ? 'correct' : 'wrong');
+  if (correct) {
+    try { sparks(window.innerWidth / 2, Math.min(window.innerHeight - 80, 360), '#e8c47c'); } catch (e) { /* noop */ }
+  }
+
+  if (session.maxBossHp > 0 && session.bossHp <= 0) {
+    finishSession('boss');
+    return;
+  }
+  if (dead || (session.maxHearts > 0 && session.hearts <= 0)) {
+    finishSession('hearts');
+    return;
+  }
+  if (session.idx >= session.qs.length - 1) {
+    finishSession('done');
+    return;
+  }
+  render();
+}
+
+function nextQuestion() {
+  if (!session || session.finished) return;
+  if (!session.revealed) return;
+  if (session.idx >= session.qs.length - 1) {
+    finishSession('done');
+    return;
+  }
+  session.idx++;
+  session.picked = null;
+  session.revealed = false;
+  session.eliminated = [];
+  session.hint = '';
+  session.bossHit = false;
+  render();
+  scrollTop();
+}
+
+function useEye() {
+  if (!session || session.finished || session.revealed) return;
+  if (!save.items.eye || save.items.eye <= 0) return;
+  if (session.eliminated && session.eliminated.length) return;
+  const q = session.qs[session.idx];
+  if (!q) return;
+  const wrongs = [];
+  for (let i = 0; i < q.o.length; i++) if (i !== q.a) wrongs.push(i);
+  if (!wrongs.length) return;
+  const pick = wrongs[Math.floor(Math.random() * wrongs.length)];
+  save.items.eye--;
+  persist();
+  session.eliminated = [pick];
+  session.hint = '已排除选项 ' + (LETTERS[pick] || (pick + 1)) + '（错误答案）';
+  sfx('click');
+  render();
+}
+
+function finishSession(reason) {
+  const s = session;
+  if (!s || s.finished) return;
+  s.finished = true;
+  const total = s.qs.length;
+  const pct = total ? s.right / total : 0;
+
+  let win;
+  if (s.mode === 'boss') win = s.bossHp <= 0;
+  else if (s.mode === 'chapter') win = s.hearts > 0 && reason !== 'hearts';
+  else if (s.mode === 'dailytrial') win = s.right >= 6;
+  else win = total > 0 && pct >= 0.6;
+  s.win = win;
+
+  let stars;
+  if (s.mode === 'boss' || s.mode === 'chapter') {
+    stars = win ? (s.wrong === 0 ? 3 : 2) : 0;
+  } else {
+    stars = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
+  }
+  s.stars = stars;
+  s.reason = reason || 'done';
+
+  const chId = s.chapterId;
+  let firstKill = false;
+  if (chId && (s.mode === 'chapter' || s.mode === 'boss' || s.mode === 'all')) {
+    const ch = save.chapters[chId] || { runs: 0, best: 0, bossDefeated: false };
+    ch.runs = (ch.runs || 0) + 1;
+    ch.best = Math.max(ch.best || 0, s.right);
+    if (s.mode === 'boss' && win) {
+      if (!ch.bossDefeated) firstKill = true;
+      ch.bossDefeated = true;
+    }
+    save.chapters[chId] = ch;
+  }
+
+  if (s.mode === 'dailytrial') {
+    const today = todayKey();
+    const dt = save.dailyTrial || { date: '', best: 0, done: 0 };
+    if (dt.date === today) {
+      dt.best = Math.max(dt.best || 0, s.right);
+      dt.done = (dt.done || 0) + 1;
+    } else {
+      dt.date = today;
+      dt.best = s.right;
+      dt.done = 1;
+    }
+    save.dailyTrial = dt;
+  }
+
+  let bonusXp = 0, bonusCoins = 0;
+  if (win) {
+    bonusXp = 20;
+    bonusCoins = s.mode === 'boss' ? 25 : 10;
+    award(bonusXp, bonusCoins);
+    s.gained.xp += bonusXp;
+    s.gained.coins += bonusCoins;
+  }
+
+  const newAch = checkAchievements();
+  if (newAch.length) s.achUnlocked = s.achUnlocked.concat(newAch);
+
+  save.history.unshift({
+    mode: s.mode,
+    title: s.title,
+    right: s.right,
+    total: total,
+    pct: Math.round(pct * 100),
+    win: win,
+    ok: win,
+    t: Date.now()
+  });
+  if (save.history.length > 80) save.history.length = 80;
+  s.firstBossKill = firstKill;
+  persist();
+
+  if (win) {
+    sfx('win');
+    confetti(s.mode === 'boss' ? 70 : 44);
+  } else {
+    sfx('lose');
+  }
+  if (firstKill) toast('首领「' + (s.bossName || '') + '」已击败！额外 +15 铜钱', 'ach', 'skull');
+  if (newAch.length) notifyAchievements(newAch);
+  render();
+  scrollTop();
+}
+
+function exitQuiz() {
+  session = null;
+  let target = ui.origin || 'home';
+  if (NAV_IDS.indexOf(target) < 0) target = 'home';
+  view = target;
+  ui.modal = null;
+  closeModal();
+  render();
+  scrollTop();
+}
+
+function retrySession() {
+  if (!session) return;
+  const r = session.replay || {};
+  const cid = session.chapterId;
+  let ok = false;
+  session = null;
+  if (r.type === 'chapter') ok = startChapter(cid);
+  else if (r.type === 'boss') ok = startBoss(cid);
+  else if (r.type === 'all') ok = startAll(cid);
+  else if (r.type === 'chapterWrong') ok = startChapterWrong(cid);
+  else if (r.type === 'wrong') ok = startWrongPractice();
+  else if (r.type === 'fav') ok = startFavPractice();
+  else if (r.type === 'dailytrial') ok = startDailyTrial();
+  else if (r.type === 'quicktrial') ok = startQuickTrial();
+  if (!ok || !session) {
+    let target = ui.origin || 'home';
+    if (NAV_IDS.indexOf(target) < 0) target = 'home';
+    view = target;
+    render();
+  }
+}
+
+function exitQuizToPracticeWrong() {
+  session = null;
+  ui.practiceTab = 'wrong';
+  ui.origin = 'practice';
+  view = 'practice';
+  ui.modal = null;
+  closeModal();
+  render();
+  scrollTop();
+}
+
+/* ================= 考试 ================= */
+function apportion(total, chapters) {
+  const counts = chapters.map((c) => c.count);
+  const sum = counts.reduce((a, b) => a + b, 0) || 1;
+  const raw = counts.map((c) => total * c / sum);
+  const base = raw.map(Math.floor);
+  let used = base.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, i) => ({ i: i, frac: v - Math.floor(v), count: counts[i] }))
+    .sort((a, b) => (b.frac - a.frac) || (b.count - a.count) || (a.i - b.i));
+  let k = 0;
+  while (used < total && order.length) {
+    base[order[k % order.length].i] += 1;
+    used += 1;
+    k += 1;
+  }
+  return base;
+}
+
+function hydrateExam(active) {
+  if (!active || !Array.isArray(active.qids) || !active.qids.length) return null;
+  const qs = [];
+  for (const id of active.qids) {
+    const q = QUESTION_BY_ID.get(Number(id));
+    if (q) qs.push(q);
+  }
+  if (!qs.length) return null;
+  const mode = active.mode === 'quick' ? 'quick' : 'mock';
+  const durationSec = num(active.durationSec, mode === 'quick' ? 30 * 60 : 150 * 60);
+  return {
+    mode: mode,
+    title: active.title || (mode === 'quick' ? '随堂小测 · 20题' : '全真模考 · 75题'),
+    qs: qs,
+    idx: clamp(num(active.idx, 0), 0, qs.length - 1),
+    answers: active.answers && typeof active.answers === 'object' ? active.answers : {},
+    flagged: active.flagged && typeof active.flagged === 'object' ? active.flagged : {},
+    startedAt: num(active.startedAt, Date.now()),
+    durationSec: durationSec,
+    deadline: num(active.deadline, Date.now() + durationSec * 1000)
+  };
+}
+
+function saveExam() {
+  if (!exam || !exam.qs || !exam.qs.length) return;
+  save.exam.active = {
+    mode: exam.mode,
+    title: exam.title,
+    qids: exam.qs.map((q) => q.id),
+    idx: exam.idx,
+    answers: exam.answers,
+    flagged: exam.flagged,
+    startedAt: exam.startedAt,
+    durationSec: exam.durationSec,
+    deadline: exam.deadline
+  };
+  persist();
+}
+
+function beginExam(mode) {
+  mode = mode === 'quick' ? 'quick' : 'mock';
+  let qs;
+  if (mode === 'mock') {
+    const chapters = CH_WITH_Q;
+    const quotas = apportion(75, chapters);
+    let picked = [];
+    chapters.forEach((c, i) => {
+      const pool = shuffle(chapterPool(c.id));
+      picked = picked.concat(pool.slice(0, quotas[i]));
+    });
+    qs = shuffle(picked);
+    while (qs.length > 75) qs.pop();
+    if (qs.length < 75) {
+      const have = new Set(qs.map((q) => q.id));
+      const rest = shuffle(QUESTIONS.filter((q) => !have.has(q.id)));
+      qs = qs.concat(rest.slice(0, 75 - qs.length));
+    }
+  } else {
+    qs = shuffle(QUESTIONS.slice()).slice(0, 20);
+  }
+  const durationSec = mode === 'mock' ? 150 * 60 : 30 * 60;
+  const now = Date.now();
+  exam = {
+    mode: mode,
+    title: mode === 'mock' ? '全真模考 · 75题' : '随堂小测 · 20题',
+    qs: qs,
+    idx: 0,
+    answers: {},
+    flagged: {},
+    startedAt: now,
+    durationSec: durationSec,
+    deadline: now + durationSec * 1000
+  };
+  examResult = null;
+  ui.origin = 'trials';
+  view = 'exam';
+  ui.modal = null;
+  closeModal();
+  saveExam();
+  render();
+  scrollTop();
+  try { tick(); } catch (e) { /* noop */ }
+}
+
+function enterExam() {
+  if (!exam) exam = hydrateExam(save.exam && save.exam.active);
+  if (!exam) {
+    view = 'trials';
+    ui.origin = 'trials';
+    ui.modal = null;
+    closeModal();
+    render();
+    scrollTop();
+    return;
+  }
+  view = 'exam';
+  ui.origin = 'trials';
+  ui.modal = null;
+  closeModal();
+  render();
+  scrollTop();
+  try { tick(); } catch (e) { /* noop */ }
+}
+
+function examPick(idx) {
+  if (!exam) return;
+  const q = exam.qs[exam.idx];
+  if (!q) return;
+  if (idx < 0 || idx >= q.o.length) return;
+  exam.answers[q.id] = idx;
+  saveExam();
+  sfx('click');
+  render();
+}
+
+function examStep(delta) {
+  if (!exam) return;
+  const ni = clamp(exam.idx + delta, 0, exam.qs.length - 1);
+  if (ni === exam.idx) return;
+  exam.idx = ni;
+  saveExam();
+  render();
+  scrollTop();
+}
+
+function examJump(i) {
+  if (!exam) return;
+  const ni = clamp(Number(i) || 0, 0, exam.qs.length - 1);
+  exam.idx = ni;
+  saveExam();
+  render();
+  scrollTop();
+}
+
+function examFlag() {
+  if (!exam) return;
+  const q = exam.qs[exam.idx];
+  if (!q) return;
+  if (exam.flagged[q.id]) delete exam.flagged[q.id];
+  else exam.flagged[q.id] = 1;
+  saveExam();
+  sfx('click');
+  render();
+}
+
+function leaveExam() {
+  if (!exam) return;
+  saveExam();
+  exam = null;
+  view = 'trials';
+  ui.origin = 'trials';
+  render();
+  toast('考试进度已保存，可在试炼场继续', 'info', 'clock');
+  scrollTop();
+}
+
+function discardActiveExam() {
+  save.exam.active = null;
+  exam = null;
+  persist();
+  if (view === 'exam') view = 'trials';
+  render();
+  toast('已放弃这场考试', 'info', 'trash');
+  scrollTop();
+}
+
+function submitExam(auto) {
+  if (!exam || !exam.qs || !exam.qs.length) return;
+  const now = Date.now();
+  const mode = exam.mode;
+  const total = exam.qs.length;
+  let right = 0, wrong = 0, unanswered = 0;
+  const wrongIds = [];
+  const bd = new Map();
+
+  for (const q of exam.qs) {
+    const picked = exam.answers[q.id];
+    const answered = picked != null;
+    const correct = answered && picked === q.a;
+    let b = bd.get(q.c);
+    if (!b) {
+      const c = CH_BY_ID.get(q.c);
+      b = { id: q.c, title: c ? chapterLabel(c) + ' · ' + c.title : '其他', total: 0, right: 0 };
+      bd.set(q.c, b);
+    }
+    b.total++;
+    if (answered) {
+      recordAnswer(q, picked, correct, { mode: 'exam', combo: 0, silent: true });
+    }
+    if (correct) {
+      right++;
+      b.right++;
+    } else if (answered) {
+      wrong++;
+      wrongIds.push(q.id);
+    } else {
+      unanswered++;
+    }
+  }
+
+  const pct = total ? Math.round((right / total) * 100) : 0;
+  const pass = mode === 'mock' ? right >= 45 : pct >= 60;
+  const usedMs = Math.min(Math.max(0, now - exam.startedAt), exam.durationSec * 1000);
+
+  if (mode === 'mock' || mode === 'quick') {
+    const prev = save.trialBest[mode];
+    const better = !prev || right > prev.score || (right === prev.score && pass && !prev.pass);
+    if (better) {
+      save.trialBest[mode] = { score: right, total: total, pct: pct, pass: pass };
+    } else if (!prev.pass && pass) {
+      prev.pass = true;
+    }
+  }
+
+  const xpGain = 20 + right * 2;
+  const coinGain = 10 + Math.floor(right / 2);
+  award(xpGain, coinGain);
+  const ach = checkAchievements();
+
+  const result = {
+    mode: mode,
+    title: exam.title,
+    score: right,
+    total: total,
+    pct: pct,
+    pass: pass,
+    right: right,
+    wrong: wrong,
+    unanswered: unanswered,
+    breakdown: Array.from(bd.values()).sort((a, b) => a.id - b.id),
+    wrongIds: wrongIds,
+    durationSec: exam.durationSec,
+    usedMs: usedMs,
+    t: now,
+    xpGain: xpGain,
+    coinGain: coinGain,
+    ach: ach
+  };
+
+  save.exam.lastResult = result;
+  save.exam.history.unshift({
+    mode: mode,
+    title: exam.title,
+    right: right,
+    total: total,
+    pct: pct,
+    score: right,
+    pass: pass,
+    t: now
+  });
+  if (save.exam.history.length > 50) save.exam.history.length = 50;
+  save.exam.active = null;
+
+  exam = null;
+  examResult = result;
+  view = 'examResult';
+  ui.origin = 'trials';
+  ui.modal = null;
+  persist();
+  closeModal();
+
+  if (pass) { sfx('win'); confetti(60); }
+  else { sfx('lose'); }
+  if (auto) toast('时间到，已自动交卷', 'info', 'clock');
+  if (ach.length) notifyAchievements(ach);
+  render();
+  scrollTop();
+}
+
+/* ================= 导航与其他操作 ================= */
+function go(v, tab) {
+  if (v !== 'home' && v !== 'practice' && v !== 'dojo' && v !== 'trials' && v !== 'academy') v = 'home';
+  if (view === 'quiz' && session && !session.finished) {
+    openModal('confirm-leave');
+    return;
+  }
+  if (view === 'exam' && exam) {
+    saveExam();
+    exam = null;
+    toast('考试进度已保存，可在试炼场继续', 'info', 'clock');
+  }
+  session = null;
+  if (v === 'dojo') {
+    if (tab) dojoSetTab(tab, true); else dojoReset();
+  } else if (v === 'practice' && tab) {
+    ui.practiceTab = tab;
+  }
+  ui.origin = v;
+  view = v;
+  ui.modal = null;
+  closeModal();
+  render();
+  scrollTop();
+}
+
+function buyItem(id) {
+  const it = ITEMS[id];
+  if (!it) return;
+  if ((save.coins || 0) < it.price) {
+    toast('铜钱不足，去答题赚一点吧', 'bad', 'coin');
+    return;
+  }
+  save.coins -= it.price;
+  save.items[id] = (save.items[id] || 0) + 1;
+  persist();
+  sfx('buy');
+  toast('购入 ' + it.name + ' ×1', 'good', 'bag');
+  render();
+}
+
+function copyExport() {
+  const ta = document.getElementById('export-text');
+  if (!ta) return;
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(function () {
+      toast('存档已复制到剪贴板', 'good', 'copy');
+    }).catch(function () {
+      toast('复制失败，请手动全选复制', 'bad', 'x');
+    });
+    return;
+  }
+  toast(ok ? '存档已复制到剪贴板' : '复制失败，请手动全选复制', ok ? 'good' : 'bad', ok ? 'copy' : 'x');
+}
+
+function doImport() {
+  const ta = document.getElementById('import-text');
+  if (!ta) return;
+  let raw;
+  try { raw = JSON.parse(ta.value.trim()); }
+  catch (e) { toast('导入失败：不是合法的 JSON', 'bad', 'x'); return; }
+  if (!raw || typeof raw !== 'object' || !raw.progress || typeof raw.progress !== 'object' || Array.isArray(raw.progress)) {
+    toast('导入失败：这不是高项远征的存档', 'bad', 'x');
+    return;
+  }
+  save = normalizeSave(raw);
+  persist();
+  exam = hydrateExam(save.exam && save.exam.active);
+  examResult = save.exam.lastResult || null;
+  session = null;
+  view = 'home';
+  ui.origin = 'home';
+  ui.practiceTab = 'mastery';
+  ui.modal = null;
+  applyMotion();
+  gaReset(undefined, { silent: true });
+  render();
+  toast('存档已导入', 'good', 'check');
+  scrollTop();
+}
+
+function resetAllProgress() {
+  save = defaultSave();
+  persist();
+  try { localStorage.removeItem(ACH_STORE_KEY); } catch (e) { /* noop */ }
+  session = null;
+  exam = null;
+  examResult = null;
+  view = 'home';
+  ui.origin = 'home';
+  ui.practiceTab = 'mastery';
+  ui.modal = null;
+  ui.limits = { wrong: 20, fav: 20 };
+  applyMotion();
+  gaReset(undefined, { silent: true });
+  render();
+  toast('全部进度已清空', 'info', 'trash');
+  scrollTop();
+}
+
+/* ================= 计时器 ================= */
+function tick() {
+  if (view === 'exam' && exam) {
+    const left = Math.max(0, exam.deadline - Date.now());
+    const el = document.getElementById('exam-timer');
+    if (el) {
+      el.innerHTML = icon('clock') + '<span>' + fmtClock(left) + '</span>';
+      el.classList.toggle('low', left <= 300000);
+    }
+    if (left <= 0) { try { submitExam(true); } catch (e) { /* noop */ } }
+    return;
+  }
+  if (view === 'quiz' && session && !session.finished && session.deadline) {
+    const left = Math.max(0, session.deadline - Date.now());
+    const el = document.getElementById('quiz-timer');
+    if (el) {
+      el.innerHTML = icon('clock') + '<span>' + fmtClock(left) + '</span>';
+      el.classList.toggle('heart', left <= 60000);
+    }
+    const line = document.getElementById('quiz-timer-line');
+    if (line) {
+      const pct = session.timedSec ? clamp((left / (session.timedSec * 1000)) * 100, 0, 100) : 0;
+      const bar = line.querySelector('i');
+      if (bar) bar.style.width = pct + '%';
+      line.classList.toggle('low', left <= 60000);
+    }
+    if (left <= 0) { try { finishSession('timeout'); } catch (e) { /* noop */ } }
+  }
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', function (e) {
+  try { ensureAudio(); } catch (err) { /* noop */ }
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const back = t.closest('.modal-backdrop');
+  if (back && t === back) { closeModal(); return; }
+  const el = t.closest('[data-act]');
+  if (!el) return;
+  if (el.disabled) return;
+  const act = el.dataset.act;
+
+  switch (act) {
+    case 'go': go(el.dataset.view, el.dataset.tab); break;
+    case 'dojo-tab': dojoTabClick(el.dataset.tab); break;
+    case 'know-open': knowOpen(el.dataset.id); break;
+    case 'know-nav': knowNav(el.dataset.id); break;
+    case 'itto-area': ittoArea(el.dataset.area); break;
+    case 'itto-open': ittoOpen(el.dataset.pid, !!(el.closest && el.closest('#itto-area'))); break;
+    case 'itto-item': ittoItem(el.dataset.item, el.dataset.role); break;
+    case 'itto-search': ittoSearch(); break;
+    case 'itto-clear': ittoClearSearch(); break;
+    case 'calc-topic': calcOpen(el.dataset.id); break;
+    case 'calc-check': calcCheck(); break;
+    case 'calc-reveal': calcReveal(); break;
+    case 'calc-prev': calcMove(-1); break;
+    case 'calc-next': calcMove(1); break;
+    case 'case-topic': caseOpen(el.dataset.id); break;
+    case 'case-reveal': caseReveal(); break;
+    case 'case-rate': caseRate(el.dataset.ok === '1'); break;
+    case 'case-prev': caseMove(-1); break;
+    case 'case-next': caseMove(1); break;
+    case 'thesis-topic': thesisPick(el.dataset.id); break;
+    case 'thesis-fill': thesisFill(); break;
+    case 'thesis-save': thesisSave(); break;
+    case 'thesis-check': thesisCheck(el.dataset.id); break;
+    case 'toggle-sound': {
+      save.settings.sound = !save.settings.sound;
+      persist();
+      if (save.settings.sound) { ensureAudio(); sfx('click'); }
+      render();
+      toast(save.settings.sound ? '音效已开启' : '音效已关闭', 'info', save.settings.sound ? 'sound' : 'mute');
+      break;
+    }
+    case 'toggle-motion': {
+      save.settings.motion = !save.settings.motion;
+      persist();
+      applyMotion();
+      render();
+      toast(save.settings.motion ? '动效已开启' : '动效已关闭', 'info', 'sparkles');
+      break;
+    }
+    case 'open-chapter': openModal('chapter', { id: Number(el.dataset.id) }); break;
+    case 'close-modal': closeModal(); break;
+    case 'start-chapter': startChapter(el.dataset.id); break;
+    case 'start-boss': startBoss(el.dataset.id); break;
+    case 'start-all': startAll(el.dataset.id); break;
+    case 'start-chapter-wrong': startChapterWrong(el.dataset.id); break;
+    case 'practice-wrong': startWrongPractice(); break;
+    case 'practice-fav': startFavPractice(); break;
+    case 'practice-tab':
+      ui.practiceTab = el.dataset.tab === 'wrong' || el.dataset.tab === 'fav' || el.dataset.tab === 'ach' || el.dataset.tab === 'history' ? el.dataset.tab : 'mastery';
+      render();
+      scrollTop();
+      break;
+    case 'view-question': openModal('question', { id: Number(el.dataset.id) }); break;
+    case 'toggle-fav': {
+      const id = Number(el.dataset.id);
+      if (!QUESTION_BY_ID.has(id)) break;
+      if (save.fav[id]) delete save.fav[id];
+      else save.fav[id] = Date.now();
+      persist();
+      sfx('click');
+      render();
+      break;
+    }
+    case 'load-more': {
+      const k = el.dataset.kind === 'fav' ? 'fav' : 'wrong';
+      ui.limits[k] = (ui.limits[k] || 20) + 20;
+      render();
+      break;
+    }
+    case 'ga-answer': gaStep('opt-' + Number(el.dataset.idx)); break;
+    case 'ga-skip': gaStep('skip'); break;
+    case 'ga-reset': gaReset(); break;
+    case 'start-daily-trial': startDailyTrial(); break;
+    case 'start-quick-trial': startQuickTrial(); break;
+    case 'start-exam': {
+      const mode = el.dataset.mode === 'quick' ? 'quick' : 'mock';
+      const active = save.exam && save.exam.active;
+      if (exam || active) {
+        if (exam) saveExam();
+        else exam = hydrateExam(active);
+        openModal('confirm-exam', { mode: mode });
+      } else {
+        beginExam(mode);
+      }
+      break;
+    }
+    case 'resume-exam': closeModal(); enterExam(); break;
+    case 'discard-exam': openModal('confirm-discard-exam'); break;
+    case 'do-discard-exam': closeModal(); discardActiveExam(); break;
+    case 'confirm-start-exam': {
+      const mode = el.dataset.mode === 'quick' ? 'quick' : 'mock';
+      exam = null;
+      save.exam.active = null;
+      closeModal();
+      beginExam(mode);
+      break;
+    }
+    case 'buy-item': buyItem(el.dataset.item); break;
+    case 'open-export': openModal('export'); break;
+    case 'open-import': openModal('import'); break;
+    case 'copy-export': copyExport(); break;
+    case 'do-import': doImport(); break;
+    case 'open-reset': openModal('confirm-reset'); break;
+    case 'do-reset': closeModal(); resetAllProgress(); break;
+    case 'answer': answerQuiz(Number(el.dataset.idx)); break;
+    case 'use-eye': useEye(); break;
+    case 'next-q': nextQuestion(); break;
+    case 'quiz-back':
+      if (session && !session.finished) openModal('confirm-leave');
+      else exitQuiz();
+      break;
+    case 'confirm-leave': closeModal(); exitQuiz(); break;
+    case 'summary-retry': retrySession(); break;
+    case 'summary-leave': exitQuiz(); break;
+    case 'summary-wrong': exitQuizToPracticeWrong(); break;
+    case 'exam-pick': examPick(Number(el.dataset.idx)); break;
+    case 'exam-next': examStep(1); break;
+    case 'exam-prev': examStep(-1); break;
+    case 'exam-jump': examJump(el.dataset.i); break;
+    case 'exam-flag': examFlag(); break;
+    case 'exam-submit': openModal('confirm-submit'); break;
+    case 'confirm-submit': closeModal(); submitExam(false); break;
+    case 'leave-exam': leaveExam(); break;
+    default: break;
+  }
+}, false);
+
+document.addEventListener('keydown', function (e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target || {};
+  const tag = (t.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+
+  if (e.key === 'Escape' || e.key === 'Esc') {
+    if (ui.modal) { e.preventDefault(); closeModal(); }
+    return;
+  }
+  if (ui.modal) return;
+
+  function pickIndex() {
+    if (/^[1-9]$/.test(e.key)) return Number(e.key) - 1;
+    if (/^[a-hA-H]$/.test(e.key)) return e.key.toLowerCase().charCodeAt(0) - 97;
+    return -1;
+  }
+
+  if (view === 'home' && ga.status === 'playing') {
+    const idx = pickIndex();
+    if (idx >= 0) {
+      const q = gaCurrentQuestion();
+      if (q && idx < q.o.length) { e.preventDefault(); gaStep('opt-' + idx); }
+    }
+    return;
+  }
+
+  if (view === 'quiz' && session && !session.finished) {
+    if (!session.revealed) {
+      const q = session.qs[session.idx];
+      const idx = pickIndex();
+      if (idx >= 0 && q && idx < q.o.length) { e.preventDefault(); answerQuiz(idx); }
+    } else if ((e.key === 'Enter' || e.key === ' ') && tag !== 'button' && tag !== 'a') {
+      e.preventDefault();
+      nextQuestion();
+    }
+    return;
+  }
+
+  if (view === 'exam' && exam) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); examStep(1); return; }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); examStep(-1); return; }
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); examFlag(); return; }
+    const q = exam.qs[exam.idx];
+    const idx = pickIndex();
+    if (idx >= 0 && q && idx < q.o.length) { e.preventDefault(); examPick(idx); }
+  }
+}, false);
+
+window.addEventListener('beforeunload', function () {
+  try { if (exam && view === 'exam') saveExam(); } catch (e) { /* noop */ }
+});
+
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) {
+    try { tick(); } catch (e) { /* noop */ }
+  }
+});
+
+/* ================= 启动 ================= */
+function init() {
+  window.__GA_READY__ = false;
+  save = loadSave();
+  applyMotion();
+
+  let seed;
+  try {
+    const sp = new URLSearchParams(location.search).get('seed');
+    if (sp != null && sp !== '' && isFinite(Number(sp))) seed = Number(sp);
+  } catch (e) { seed = undefined; }
+  gaReset(seed, { silent: true });
+
+  exam = hydrateExam(save.exam && save.exam.active);
+  examResult = save.exam.lastResult || null;
+  if (save.exam && save.exam.active) {
+    view = 'trials';
+    ui.origin = 'trials';
+  }
+
+  setupDust();
+  render();
+  try { tick(); } catch (e) { /* noop */ }
+  setInterval(tick, 500);
+
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      window.__GA_READY__ = true;
+    });
+  });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();

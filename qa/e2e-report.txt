@@ -1,0 +1,74 @@
+PASS GA API 完整 & 初始 playing — {"keys":10,"st":"playing"}
+PASS GA legalActions 含 4 选项 + skip — opt-0,opt-1,opt-2,opt-3,skip
+PASS ?seed=12345 生效 — 12345
+PASS GA snapshot/restore 回到 playing
+PASS 每日一题真实点击后状态变化 — {"s":{"seed":12345,"qid":11414,"picked":0,"skipped":false,"status":"lost"},"st":"lost"}
+PASS 答后出现 restart 按钮
+PASS 换一题回到 playing 且换题 — 12345 -> 4113307981
+PASS skip -> lost & skipped
+PASS 同 seed 同题（确定性） — 10305
+PASS 章节闯关进入 quiz
+PASS 答题 HUD 未被遮挡（月亮已移除） — {"right":1100,"vw":1280,"lastHitInHud":true,"moon":false,"count":2}
+PASS 章节闯关 10 题全对 -> 结算胜利
+PASS 结算显示三心/答对 10
+PASS 存档: progress 已记录 10 题 — n=10
+PASS 存档: 章节 76 完成场次=1
+PASS 结算返回首页
+PASS 首领战进入
+PASS 首领战全对 -> 击败首领
+PASS 存档: bossDefeated=true
+PASS 错题本为空（全对） — n=0
+PASS 键盘作答生效（答错）
+PASS 答错后错题本收入 1 题 — n=1
+PASS 退出确认弹窗生效回首页
+PASS 错题本显示 1 题
+PASS 收藏题解成功
+PASS 收藏夹显示 1 题
+PASS 成就页渲染 — n=12
+PASS 练习记录渲染
+PASS 试炼页按钮文案：限时刷题
+PASS 每日一练有倒计时
+PASS 退出每日一练回试炼页（ui.origin 保留）
+PASS 限时刷题 20 题进入
+PASS 全真模考 75 题答题卡 — n=75
+PASS 全真模考标题/时间 150 分钟 — 2:29:59
+PASS 答题卡跳转到第 10 题
+PASS 暂离前 active 保存 — {"ans":2,"flagged":1}
+PASS 暂离后显示继续考试横幅
+PASS 刷新后仍在试炼页且横幅保留
+PASS 恢复考试保留 2 题已答
+PASS 恢复考试保留标记
+PASS 放弃后横幅消失
+PASS 随堂小测 20 题
+PASS 交卷确认弹窗显示已答 20
+PASS 小测全对 -> 通过
+PASS 小测成绩写入 trialBest.quick — {"score":20,"total":20,"pct":100,"pass":true}
+PASS 模考 active 已清空
+NOTE: 测试补充铜钱到 500 以覆盖商店购买路径
+PASS 通关后铜钱充足 — coins=500
+PASS 购买三件道具成功 — {"eye":1,"shield":1,"revive":1} coins 500->200
+PASS 铜钱扣除 300
+PASS 慧眼符排除 1 个错误选项
+PASS 慧眼符库存 -1
+PASS 护心镜自动抵挡（库存 -1，仍在闯关） — hearts=0
+PASS 音效开关持久化 false
+PASS 动效开关 -> html.no-motion
+PASS 导出 JSON 可解析且含进度 — len=6471
+PASS 导入成功（xp=777）
+PASS 导入后回到首页
+PASS 非法 JSON 导入被拒绝（xp 仍 777）
+PASS 重置后进度清零
+PASS 重置后回首页
+PASS 移动端首页无横向溢出 — {"sw":390,"cw":390}
+PASS 移动端闯关按钮触控高度 ≥44 — {"h":44,"w":332}
+PASS 移动端答题页无横向溢出 — {"sw":390,"cw":390}
+PASS 移动端移动端答题交互无 error
+PASS file:// 直接打开可玩 — {"ready":true,"st":"playing","ch":26} 
+
+===== SUMMARY =====
+{
+ "total": 65,
+ "passed": 65,
+ "failed": [],
+ "consoleErrors": []
+}

@@ -1,0 +1,13 @@
+# GA 本地工作流文件（requirements.json 与 production/ 含抓题账号信息，不入库）
+requirements.json
+production/
+# 构建产物与临时缓存
+dist/
+.cache/
+.state/
+node_modules/
+.DS_Store
+# 验证中间产物与全部截图（精选截图在 docs/screenshots/）
+qa/verification.json
+qa/subsets/
+qa/shots/

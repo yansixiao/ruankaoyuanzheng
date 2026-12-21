@@ -1,0 +1,35 @@
+PASS launch ready
+PASS home dojo cards >= 7
+PASS home card -> dojo calc tab
+PASS dojo has 6 tabs
+PASS journey has 3 subject cards
+PASS journey timeline >= 6
+PASS journey steps >= 6
+PASS journey headline mentions 2026/2027
+PASS calc topic buttons match data
+PASS calc letter input rejected
+PASS calc wrong answer shows bad result
+PASS calc correct answer accepted
+PASS calc progress saved
+PASS calc next works
+PASS case chapter buttons match data
+PASS case methods rendered
+PASS case question rendered
+PASS case answer reveal
+PASS case self-rate saved
+PASS thesis chips >= 18
+PASS thesis fill template adds structure
+PASS thesis outline persists after reload
+PASS thesis checklist persists
+PASS know sections rendered
+PASS know detail opens
+PASS know prev/next works
+PASS mobile no horizontal overflow @journey
+PASS mobile no horizontal overflow @calc
+PASS mobile no horizontal overflow @case
+PASS mobile no horizontal overflow @thesis
+PASS mobile no horizontal overflow @know
+PASS mobile no horizontal overflow @itto
+PASS zero console/page errors
+SUMMARY 33/33
+ERRORS 0
