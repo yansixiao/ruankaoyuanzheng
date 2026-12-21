@@ -4,7 +4,7 @@ PASS ?seed=12345 生效 — 12345
 PASS GA snapshot/restore 回到 playing
 PASS 每日一题真实点击后状态变化 — {"s":{"seed":12345,"qid":11414,"picked":0,"skipped":false,"status":"lost"},"st":"lost"}
 PASS 答后出现 restart 按钮
-PASS 换一题回到 playing 且换题 — 12345 -> 4113307981
+PASS 换一题回到 playing 且换题 — 12345 -> 344546529
 PASS skip -> lost & skipped
 PASS 同 seed 同题（确定性） — 10305
 PASS 章节闯关进入 quiz
@@ -53,7 +53,7 @@ PASS 慧眼符库存 -1
 PASS 护心镜自动抵挡（库存 -1，仍在闯关） — hearts=0
 PASS 音效开关持久化 false
 PASS 动效开关 -> html.no-motion
-PASS 导出 JSON 可解析且含进度 — len=6471
+PASS 导出 JSON 可解析且含进度 — len=6347
 PASS 导入成功（xp=777）
 PASS 导入后回到首页
 PASS 非法 JSON 导入被拒绝（xp 仍 777）

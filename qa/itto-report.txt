@@ -53,6 +53,12 @@ PASS 矩阵型 modal shows a real definition
 PASS 干系人分析 modal shows definition
 PASS 干系人分析 modal still lists related processes
 PASS clear search after 干系人分析 check
+PASS GA_ITTO_WHY covers 49 processes
+PASS GA_ITTO_WHY has 667 why entries
+PASS GA_ITTO_WHY has 49 logic paragraphs
+PASS detail shows 为什么这么串 logic
+PASS every ITTO item shows a why line
+PASS 干系人分析 modal shows why per process
 PASS mobile map is visible
 PASS mobile desktop svg hidden
 PASS mobile map has 10 nodes
@@ -60,6 +66,7 @@ PASS mobile no horizontal overflow (itto top)
 PASS mobile session: every process keyboard-actionable has data-ga-action? not required
 PASS mobile area -> 项目风险管理
 PASS mobile process -> 识别风险
+PASS mobile detail shows logic and why lines
 PASS mobile modal lists 识别风险 (风险登记册 producer)
 PASS mobile modal shows 风险登记册 definition
 PASS mobile no overflow with definition block
@@ -69,5 +76,5 @@ PASS mobile modal jump -> 实施采购
 PASS mobile modal jump -> 项目采购管理
 PASS mobile no horizontal overflow (detail)
 PASS zero console/page errors
-SUMMARY 71/71
+SUMMARY 78/78
 ERRORS 0

@@ -721,6 +721,52 @@ function ittoDef(name) {
   }
   return '';
 }
+function ittoWhyRaw() {
+  const d = window.GA_ITTO_WHY;
+  return (d && typeof d === 'object') ? d : {};
+}
+function ittoWhyProc(name) {
+  const d = ittoWhyRaw();
+  const rec = d[name];
+  return (rec && typeof rec === 'object') ? rec : null;
+}
+function ittoProcByName(name) {
+  const idx = ittoIndex();
+  for (let i = 0; i < idx.procOrder.length; i++) {
+    const p = idx.procById[idx.procOrder[i]];
+    if (p && p.name === name) return p;
+  }
+  return null;
+}
+function ittoWhyLookup(procName, role, itemName) {
+  const rec = ittoWhyProc(procName);
+  if (!rec) return '';
+  const bucket = role === 'tool' ? rec.tools : (role === 'in' ? rec.inputs : rec.outputs);
+  if (!bucket || typeof bucket !== 'object') return '';
+  const raw = String(itemName == null ? '' : itemName).trim();
+  const parsed = ittoParse(raw);
+  const base = parsed.base || raw;
+  const tries = [raw, base].concat(parsed.subs.map((x) => ittoParse(x).base));
+  for (let i = 0; i < tries.length; i++) {
+    const v = bucket[tries[i]];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  // 子项归属到父级条目：例如“干系人分析”是“数据分析”的子项，用父级条目的“为什么”
+  const proc = ittoProcByName(procName);
+  if (proc) {
+    const items = ittoProcItems(proc);
+    const list = role === 'tool' ? items.tools : (role === 'in' ? items.inputs : items.outputs);
+    for (let i = 0; i < list.length; i++) {
+      const pi = ittoParse(list[i]);
+      const hit = pi.subs.some((x) => {
+        const sb = ittoParse(x).base || x;
+        return sb === base || sb === raw || sb.indexOf(base) === 0 || base.indexOf(sb) === 0;
+      });
+      if (hit && typeof bucket[pi.base] === 'string' && bucket[pi.base].trim()) return bucket[pi.base].trim();
+    }
+  }
+  return '';
+}
 function ittoBaseList(names) {
   const out = [];
   (names || []).forEach((n) => {
@@ -896,11 +942,13 @@ function ittoFlowHTML(area, proc) {
     '<span class="tag">' + esc(groups.map(ittoGroupLabel).join(' → ')) + '</span></div>' +
     '<div class="itto-flow">' + parts.join('<span class="itto-sep">→</span>') + '</div>';
 }
-function ittoChipsHTML(names, role) {
+function ittoChipsHTML(names, role, procName) {
   return (names || []).map((rawName) => {
     const p = ittoParse(rawName);
     if (!p.base) return '';
     const rel = ittoRelated(p.base, role);
+    const why = ittoWhyLookup(procName, role, p.base);
+    const whyLine = why ? '<div class="itto-why-line">' + esc(why) + '</div>' : '';
     let tip = '';
     if (role === 'tool') tip = '作为工具与技术出现在 ' + (rel.tools || []).length + ' 个过程';
     else if (role === 'in') tip = '由 ' + (rel.outs || []).length + ' 个过程产出，点击查看';
@@ -908,8 +956,9 @@ function ittoChipsHTML(names, role) {
     if (p.upd) tip += '（更新或新增）';
     const mDef = ittoDef(p.base);
     if (mDef) tip += ' ｜ 定义：' + mDef;
+    if (why) tip += ' ｜ 为什么：' + why;
     const main = '<button class="itto-chip ' + role + '" data-act="itto-item" data-item="' + esc(p.base) + '" data-role="' + role + '" title="' + esc(tip) + '">' + esc(p.base) + '</button>';
-    if (!p.subs.length) return '<div class="itto-chipblock">' + main + '</div>';
+    if (!p.subs.length) return '<div class="itto-chipblock">' + main + whyLine + '</div>';
     const subs = p.subs.map((s) => {
       const r = ittoRelated(s, role);
       const n = role === 'tool' ? (r.tools || []).length : (role === 'in' ? (r.ins || []).length : (r.outs || []).length);
@@ -919,7 +968,7 @@ function ittoChipsHTML(names, role) {
       const sTip = s + ' · ' + st + (sDef ? ' ｜ 定义：' + sDef : '');
       return '<button class="itto-subchip" data-act="itto-item" data-item="' + esc(s) + '" data-role="' + role + '" title="' + esc(sTip) + '">' + esc(label) + '</button>';
     }).join('');
-    return '<div class="itto-chipblock">' + main + '<div class="itto-subchips">' + subs + '</div></div>';
+    return '<div class="itto-chipblock">' + main + whyLine + '<div class="itto-subchips">' + subs + '</div></div>';
   }).join('');
 }
 function ittoProcChip(pid, idx) {
@@ -953,14 +1002,18 @@ function ittoRoutesHTML(proc, idx) {
 function ittoDetailHTML(area, proc, idx) {
   const items = ittoProcItems(proc);
   const inList = ittoBaseList(items.inputs), toolList = ittoBaseList(items.tools), outList = ittoBaseList(items.outputs);
+  const whyRec = ittoWhyProc(proc.name);
+  const logicBlock = (whyRec && whyRec.logic)
+    ? '<div class="itto-logic"><div class="itto-logic-title">' + icon('info') + ' 为什么这么串（输入 → 工具 → 输出）</div><p>' + esc(whyRec.logic) + '</p></div>'
+    : '';
   return '<div class="itto-detail panel"><div class="itto-crumb">' + esc(area.name) + ' · ' + esc(ittoGroupLabel(proc.group)) + '过程组</div>' +
-    '<h4>' + esc(proc.name) + '</h4>' + (proc.purpose ? '<p class="itto-purpose">' + esc(proc.purpose) + '</p>' : '') +
+    '<h4>' + esc(proc.name) + '</h4>' + (proc.purpose ? '<p class="itto-purpose">' + esc(proc.purpose) + '</p>' : '') + logicBlock +
     '<div class="itto-grid">' +
-      '<div class="itto-col"><h5>' + icon('arrowRight') + ' 输入 <span class="cnt">' + inList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.inputs, 'in') + '</div></div>' +
-      '<div class="itto-col"><h5>' + icon('layers') + ' 工具与技术 <span class="cnt">' + toolList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.tools, 'tool') + '</div></div>' +
-      '<div class="itto-col"><h5>' + icon('flag') + ' 输出 <span class="cnt">' + outList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.outputs, 'out') + '</div></div>' +
+      '<div class="itto-col"><h5>' + icon('arrowRight') + ' 输入 <span class="cnt">' + inList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.inputs, 'in', proc.name) + '</div></div>' +
+      '<div class="itto-col"><h5>' + icon('layers') + ' 工具与技术 <span class="cnt">' + toolList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.tools, 'tool', proc.name) + '</div></div>' +
+      '<div class="itto-col"><h5>' + icon('flag') + ' 输出 <span class="cnt">' + outList.length + '</span></h5><div class="itto-chips">' + ittoChipsHTML(items.outputs, 'out', proc.name) + '</div></div>' +
     '</div>' +
-    '<div class="itto-tip">' + icon('info') + ' 点输入、工具或输出任意一项，看它还在哪些过程出现；弹窗里的过程名可直接跳转。</div>' +
+    '<div class="itto-tip">' + icon('info') + ' 每个条目下面的小字回答“为什么”：为什么需要它、用它做什么、产出它做什么用。点条目看它还在哪些过程出现；点过程名可跳转。</div>' +
     ittoRoutesHTML(proc, idx) + '</div>';
 }
 function ittoTabHTML() {
@@ -991,20 +1044,23 @@ function ittoAssocHTML(m) {
   const idx = ittoIndex();
   const role = m.role === 'tool' ? 'tool' : 'in';
   const rel = ittoRelated(m.item, role);
-  const group = (label, pids) => {
+  const group = (label, pids, whyRole) => {
     if (!pids || !pids.length) return '';
     return '<div class="ia-group"><div class="ia-head">' + label + ' <span class="ia-cnt">' + pids.length + ' 个过程</span></div><div class="ia-list">' +
       pids.map((pid) => {
         const p = idx.procById[pid];
         if (!p) return '';
         const a = idx.areaById[p.areaId];
-        return '<button class="ia-proc" data-act="itto-open" data-pid="' + pid + '"><small>' + esc(a.name) + ' · ' + esc(ittoGroupLabel(p.group)) + '过程组</small>' + esc(p.name) + '</button>';
+        const why = ittoWhyLookup(p.name, whyRole, m.item);
+        return '<button class="ia-proc" data-act="itto-open" data-pid="' + pid + '"><small>' + esc(a.name) + ' · ' + esc(ittoGroupLabel(p.group)) + '过程组</small>' +
+          '<span class="ia-proc-name">' + esc(p.name) + '</span>' +
+          (why ? '<span class="ia-why"><b>为什么</b>' + esc(why) + '</span>' : '') + '</button>';
       }).join('') + '</div></div>';
   };
   const def = ittoDef(m.item);
   let body = '<div class="ia-def"><div class="ia-def-label">定义</div><p>' + (def ? esc(def) : '暂无定义。') + '</p></div>';
-  if (role === 'tool') body += group('作为工具与技术出现', rel.tools);
-  else body += group('作为输入出现', rel.ins) + group('作为输出出现', rel.outs);
+  if (role === 'tool') body += group('作为工具与技术出现', rel.tools, 'tool');
+  else body += group('作为输入出现', rel.ins, 'in') + group('作为输出出现', rel.outs, 'out');
   if (!body) body = '<div class="ia-empty">暂无其他过程引用这个条目。</div>';
   body += '<div class="ia-note">条目按基础名称归并（“（更新）”表示更新或新增）；子项可以单独点击查看关联；点击过程名会跳转到该过程的 ITTO 详情。</div>';
   return dialogHTML(esc(m.item), '十大管理 · 过程关联', '<div class="itto-assoc">' + body + '</div>',
