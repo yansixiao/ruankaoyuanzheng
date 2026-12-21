@@ -5,6 +5,8 @@ PASS itto data: all processes have name/group/purpose + non-empty ITTO
 PASS itto data: process ids unique
 PASS detail data loaded: 49 processes
 PASS detail data has sub-items on every process
+PASS itto defs loaded: 238 entries
+PASS itto defs cover every item
 PASS home dojo cards >= 7
 PASS dojo has 6 tabs
 PASS itto tab active
@@ -19,18 +21,23 @@ PASS all 3 columns have chips
 PASS process switch -> 收集需求
 PASS 子项 chips rendered (收集需求)
 PASS 子项 焦点小组 is a tool of 制定项目章程/制定项目管理计划/收集需求
+PASS 焦点小组 modal shows a real definition
 PASS 项目文件 modal has 输入/输出 groups
 PASS 项目文件 used by 定义范围 & 创建 WBS
 PASS 项目文件 produced by 定义范围 & 指导与管理项目工作
+PASS 项目文件 modal shows a real definition
 PASS modal process jump closes modal
 PASS modal process jump -> 定义范围
 PASS flow chip follows -> 定义范围
 PASS 定义范围 输出子项 需求文件 渲染
 PASS 需求文件 modal has 输入/输出 groups
 PASS 需求文件 input by 创建 WBS & output by 收集需求
+PASS 需求文件 modal shows a real definition
 PASS 项目章程 produced by 制定项目章程
+PASS 项目章程 modal shows a real definition
 PASS 工具 数据分析 shows 作为工具与技术出现
 PASS 工具 数据分析 appears in several processes
+PASS 数据分析 modal shows a real definition
 PASS progress 3 / 49
 PASS seen persisted (3 ids)
 PASS search 风险登记册 finds item
@@ -42,6 +49,10 @@ PASS progress persists after reload (4 / 49)
 PASS resource area head -> 规划资源管理 first
 PASS nested sub-item label is clean 矩阵型
 PASS nested sub-tool 矩阵型 links to 规划资源管理
+PASS 矩阵型 modal shows a real definition
+PASS 干系人分析 modal shows definition
+PASS 干系人分析 modal still lists related processes
+PASS clear search after 干系人分析 check
 PASS mobile map is visible
 PASS mobile desktop svg hidden
 PASS mobile map has 10 nodes
@@ -50,11 +61,13 @@ PASS mobile session: every process keyboard-actionable has data-ga-action? not r
 PASS mobile area -> 项目风险管理
 PASS mobile process -> 识别风险
 PASS mobile modal lists 识别风险 (风险登记册 producer)
+PASS mobile modal shows 风险登记册 definition
+PASS mobile no overflow with definition block
 PASS mobile no horizontal overflow (modal)
 PASS mobile modal 采购文档 lists 实施采购
 PASS mobile modal jump -> 实施采购
 PASS mobile modal jump -> 项目采购管理
 PASS mobile no horizontal overflow (detail)
 PASS zero console/page errors
-SUMMARY 58/58
+SUMMARY 71/71
 ERRORS 0

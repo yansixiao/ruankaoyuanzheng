@@ -1146,3 +1146,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   border: 1px solid rgba(232, 196, 124, .18); background: rgba(10, 14, 32, .55); color: #cfc6e0; cursor: pointer; transition: all .15s ease; }
 .itto-subchip:hover { border-color: var(--gold); color: var(--gold-2, #f0d59c); }
 @media (max-width: 760px) { .itto-subchip { min-height: 32px; } }
+
+.itto-assoc .ia-def { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: rgba(160, 120, 50, .09); border: 1px solid rgba(160, 120, 50, .18); }
+.itto-assoc .ia-def-label { font-family: var(--serif, serif); font-size: 13px; font-weight: 700; color: #8a6d3b; margin-bottom: 4px; letter-spacing: .08em; }
+.itto-assoc .ia-def p { margin: 0; font-size: 14.5px; line-height: 1.75; color: #3d2f1b; }

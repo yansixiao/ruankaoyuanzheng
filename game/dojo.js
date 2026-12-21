@@ -703,6 +703,24 @@ function ittoProcItems(proc) {
   }
   return { inputs: proc.inputs || [], tools: proc.tools || [], outputs: proc.outputs || [] };
 }
+function ittoDefs() {
+  const d = window.GA_ITTO_DEFS;
+  return (d && typeof d === 'object') ? d : {};
+}
+function ittoDef(name) {
+  const defs = ittoDefs();
+  const pick = (k) => (k && typeof defs[k] === 'string' && defs[k].trim()) ? defs[k].trim() : '';
+  let hit = pick(name);
+  if (hit) return hit;
+  const parsed = ittoParse(name);
+  hit = pick(parsed.base);
+  if (hit) return hit;
+  for (let i = 0; i < parsed.subs.length; i++) {
+    hit = pick(ittoParse(parsed.subs[i]).base);
+    if (hit) return hit;
+  }
+  return '';
+}
 function ittoBaseList(names) {
   const out = [];
   (names || []).forEach((n) => {
@@ -888,6 +906,8 @@ function ittoChipsHTML(names, role) {
     else if (role === 'in') tip = '由 ' + (rel.outs || []).length + ' 个过程产出，点击查看';
     else tip = '被 ' + (rel.ins || []).length + ' 个过程使用，点击查看';
     if (p.upd) tip += '（更新或新增）';
+    const mDef = ittoDef(p.base);
+    if (mDef) tip += ' ｜ 定义：' + mDef;
     const main = '<button class="itto-chip ' + role + '" data-act="itto-item" data-item="' + esc(p.base) + '" data-role="' + role + '" title="' + esc(tip) + '">' + esc(p.base) + '</button>';
     if (!p.subs.length) return '<div class="itto-chipblock">' + main + '</div>';
     const subs = p.subs.map((s) => {
@@ -895,7 +915,9 @@ function ittoChipsHTML(names, role) {
       const n = role === 'tool' ? (r.tools || []).length : (role === 'in' ? (r.ins || []).length : (r.outs || []).length);
       const st = role === 'tool' ? '作为工具与技术出现在 ' + n + ' 个过程' : (role === 'in' ? '作为输入出现在 ' + n + ' 个过程' : '作为输出出现在 ' + n + ' 个过程');
       const label = ittoParse(s).base || s;
-      return '<button class="itto-subchip" data-act="itto-item" data-item="' + esc(s) + '" data-role="' + role + '" title="' + esc(s + ' · ' + st) + '">' + esc(label) + '</button>';
+      const sDef = ittoDef(s);
+      const sTip = s + ' · ' + st + (sDef ? ' ｜ 定义：' + sDef : '');
+      return '<button class="itto-subchip" data-act="itto-item" data-item="' + esc(s) + '" data-role="' + role + '" title="' + esc(sTip) + '">' + esc(label) + '</button>';
     }).join('');
     return '<div class="itto-chipblock">' + main + '<div class="itto-subchips">' + subs + '</div></div>';
   }).join('');
@@ -979,9 +1001,10 @@ function ittoAssocHTML(m) {
         return '<button class="ia-proc" data-act="itto-open" data-pid="' + pid + '"><small>' + esc(a.name) + ' · ' + esc(ittoGroupLabel(p.group)) + '过程组</small>' + esc(p.name) + '</button>';
       }).join('') + '</div></div>';
   };
-  let body = '';
-  if (role === 'tool') body = group('作为工具与技术出现', rel.tools);
-  else body = group('作为输入出现', rel.ins) + group('作为输出出现', rel.outs);
+  const def = ittoDef(m.item);
+  let body = '<div class="ia-def"><div class="ia-def-label">定义</div><p>' + (def ? esc(def) : '暂无定义。') + '</p></div>';
+  if (role === 'tool') body += group('作为工具与技术出现', rel.tools);
+  else body += group('作为输入出现', rel.ins) + group('作为输出出现', rel.outs);
   if (!body) body = '<div class="ia-empty">暂无其他过程引用这个条目。</div>';
   body += '<div class="ia-note">条目按基础名称归并（“（更新）”表示更新或新增）；子项可以单独点击查看关联；点击过程名会跳转到该过程的 ITTO 详情。</div>';
   return dialogHTML(esc(m.item), '十大管理 · 过程关联', '<div class="itto-assoc">' + body + '</div>',
