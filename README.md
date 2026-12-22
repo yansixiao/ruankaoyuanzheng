@@ -66,7 +66,7 @@ docs/screenshots/     精选界面截图
 
 已执行并通过（Chrome 150 无头；桌面 1280 宽 + 移动 390px 模拟，`file://` 直开与本地 HTTP 都测过）：
 
-- Game-Anything 子集 `launch` / `render` / `input`：PASS（当前构建摘要 `sha256:882fb1d1fd94506cc83456879a9e789454390929e16a95de0a09dd85be8ff58d`，完整报告在开发端 `qa/subsets/`，不入库）。
+- Game-Anything 子集 `launch` / `render` / `input`：PASS（当前构建摘要 `sha256:543a93708a43ec9a89bfab4099721967117d9ebf839cba225c7f60880975b9a6`，完整报告在开发端 `qa/subsets/`，不入库）。
 - `e2e-full.cjs`：65 / 65 PASS（旧玩法全量回归）。
 - `guide-test.cjs`：36 / 36 PASS（零基础带学 4 步全流程、不会看解析、刷新持久化、按天重置、移动端无溢出）。
 - `dojo-test.cjs`：33 / 33 PASS（考程 / 计算 / 案例 / 论文 / 知识锦囊 / 图谱入口）。
