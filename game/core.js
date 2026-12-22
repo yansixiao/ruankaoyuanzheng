@@ -170,6 +170,7 @@ function gaStep(action) {
     ga.picked = null;
     ga.status = 'lost';
     ga.result = 'skipped';
+    if (typeof guideComplete === 'function') guideComplete('daily');
     sfx('click');
     gaAfterChange();
     return true;
@@ -191,6 +192,7 @@ function gaStep(action) {
   const res = recordAnswer(q, idx, correct, { mode: 'daily', combo: 0 });
   const ach = checkAchievements();
   notifyAchievements(ach);
+  if (typeof guideComplete === 'function') guideComplete('daily');
   sfx(correct ? 'correct' : 'wrong');
   if (correct) sparks(window.innerWidth / 2, Math.min(window.innerHeight - 80, 380), '#e8c47c');
   gaAfterChange();

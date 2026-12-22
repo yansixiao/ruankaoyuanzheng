@@ -1,6 +1,6 @@
-# 《高项远征》交付说明（v0.6 · 2026-12-21）
+# 《高项远征》交付说明（v0.7 · 2026-12-22）
 
-- 构建摘要：`sha256:6e163642017655ec0520005b07e993becbe2ea11df0baccbf27e6d17ec58cd16`
+- 构建摘要：`sha256:882fb1d1fd94506cc83456879a9e789454390929e16a95de0a09dd85be8ff58d`
 - 项目目录：`/Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game`
 - 入口：`game/index.html`（纯静态、零依赖，数据都在 `game/data/`）
 
@@ -8,7 +8,7 @@
 
 | 方式 | 地址 / 文件 | 说明 |
 | --- | --- | --- |
-| 官方临时预览 | http://127.0.0.1:49207/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
+| 官方临时预览 | http://127.0.0.1:55141/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
 | 线上（GitHub Pages） | https://yansixiao.github.io/ruankaoyuanzheng/ | 公开仓库，push main 后由 GitHub Actions 自动部署；本版本需 push 后生效 |
 | 本机侍服 | http://127.0.0.1:31924/game/index.html | `ga serve`，本机可访问，依赖进程存活 |
 | 直接打开 | `file:///Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game/game/index.html` | 双击 `game/index.html` 即可，离线可玩，进度存本机浏览器 localStorage |
@@ -16,7 +16,7 @@
 
 首次打开即进入首页，无欢迎页、无强制引导。顶栏/底部导航：**首页 · 修炼 · 演武 · 试炼 · 书院**。
 
-- **首页**：每日一题（Game-Anything 状态机接口）、演武堂 7 张快捷卡、错题本/收藏夹入口、26 章章节地图、连续远征。
+- **首页**：**今日带学卡片（零基础 4 小步）**、每日一题（Game-Anything 状态机接口）、演武堂 7 张快捷卡、错题本/收藏夹入口、26 章章节地图、连续远征。
 - **修炼**：总览（掌握/已答/正确率/错题/首领）、章节掌握、错题本、收藏夹、成就 12 项、练习记录；看题解、重练错题/收藏、收藏切换。
 - **试炼**：每日一练（10 题 10 分钟，答对 6 题通过）、限时刷题（20 题 30 分钟，即时解析）、**全真模考（75 题 150 分钟，45 分通过；训练口径，非官方试卷）**、随堂小测（20 题 30 分钟，考试模式：交卷后看解析/答题卡/标记/暂离自动保存）、25 首领名录（10 题 3 心 8 血）、考试记录。
 - **书院**：慧眼符/护心镜/还魂丹（铜钱购买）、音效/动效开关、存档导出/导入、重置进度、题库来源。
@@ -45,6 +45,7 @@
 5. **知识锦囊**：按章节分组的 120 张考点卡（亮点星、口诀数、要点数），点开看核心考点、记忆口诀、易错提醒、资料页码。第 2 部分（第 13 章尾—第 25 章）已并入，首页/演武 intro 会显示“全书两册（P1—443）”。
 6. 原有 3778 题、章节/首领/错题/收藏/成就/商店/模考/导出导入等全部保留；新增演武后旧 65 项 E2E 全过。
 7. **十大管理图谱**（`game/data/itto.js` + `itto-detail.js` + `itto-defs.js` + `itto-why.js`，`dojo.js` 图谱模块）：演武堂新增第六个标签「十大管理图谱」+ 首页第 7 张快捷卡。十个领域围成环形思维导图（手机端为 2 列卡片）；点领域进入该领域流程链（启动/规划/执行/监控/收尾），再点过程看三列 ITTO；每个主条目/子项（如 项目管理计划（更新；范围管理计划…））都可点击弹出「过程关联」，弹窗顶部有「定义」区块（如点干系人分析会显示：系统收集和分析干系人的定量与定性信息，判断哪些干系人的利益应被考虑、谁会影响项目或被项目影响以及影响的方式和程度……；鼠标悬停条目 chip 也能看到定义 title）；文件分“作为输入出现/作为输出出现”、工具列“作为工具与技术出现”，弹窗里的过程名一点即跳转到该过程 ITTO；输入下方还有「数据流向：输入从哪来、输出去哪了」；顶部搜索支持过程名、文件、工具（例：风险登记册、焦点小组、矩阵型）。**因果解释（v0.6 新增）**：过程详情顶部有「为什么这么串 · 输入 → 工具 → 输出」一段逻辑说明（49 个过程各 1 段），三列里每个输入/工具/输出主条目下方紧跟一行“为什么 …”（共 667 条，说明为什么需要/用来做什么/产出给谁用），打开关联弹窗时每个关联过程下也给出“为什么”（例如点“干系人分析”：识别干系人为什么需要它、监督干系人参与为什么需要它）；子项（如“干系人分析”属于“数据分析”）自动取父级条目的解释。已看进度存 `save.dojo.itto.seen`，旧存档自动补字段。
+8. **零基础带学（v0.7 新增，按“完全零基础也要能照着过”来做）**：首页新增「今日带学」卡片，4 小步进度按天重置（`save.guide`）：① 读一个考点（自动推荐下一个未读知识锦囊，详情页点「我读懂了」）② 做 5 道题（所读章节随机 5 题）③ 把错题弄懂（错题本重练≤5 题；无错题直接过关）④ 答每日一题（首页 GA 每日一题）。做题页新增「不会，直接看解析」按钮（`data-act="answer-giveup"`），点后按错入错题本并显示正确答案、解析与「已看解析」标记；带学结算页有「继续今天的带学」按钮。涉及 `guide.js` 及 `app.js`/`views.js`/`core.js`/`dojo.js`/`style.css` 的接线。
 
 ## 四、数据来源与已知限制（请务必读）
 
@@ -63,9 +64,10 @@
 **已执行并通过：**
 - `tools/e2e-full.cjs`：**65/65 PASS**、console/page errors 为空（Chrome 无头，1280×800 桌面 + 390×844 移动；覆盖首页/GA API/每日一题/章节闯关/首领/结算/错题/收藏/成就/记录/试炼/全真模考/限时刷题/小测/暂离恢复/商店三道具/慧眼符/护心镜/导入导出/重置/音效与动效开关/移动端/file:// 直接打开）。
 - `tools/dojo-test.cjs`：**33/33 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖考程 3 科/10 时间线/8 步骤、计算输入校验与进度、案例揭示与自评、论文 18 选题/模板/保存/刷新持久化/自检、锦囊 120 节/详情/上一下一、六个标签在移动端无横向溢出）。
+- `tools/guide-test.cjs`：**36/36 PASS**、0 报错（file:// 直开；首页带学卡→4 步全流程：读考点→点「我读懂了」→5 题带学（含「不会，直接看解析」）→错题重练→每日一题→4/4 完成；刷新持久化；改旧日期自动重置；移动端 390×844 无横向溢出、按钮≥44px）。
 - `tools/itto-test.cjs`：**78/78 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖 10 域 49 过程与子项数据校验、238 条定义全覆盖校验（所有唯一条目都有定义）、因果解释数据 49 过程/667 条 why/49 段 logic 校验、环形图 10 节点、领域流程链、三列 ITTO、主条目/子项（焦点小组、需求文件、项目章程、数据分析、矩阵型、干系人分析）关联弹窗及定义显示、**过程详情“为什么”逻辑块、每个条目 why 行、干系人分析弹窗里 2 个关联过程各自的 why 行**、弹窗内过程跳转（定义范围、实施采购）、搜索 风险登记册/识别风险、已看进度与刷新持久化、移动端 why/定义块与无横向溢出）。
 - 官方子集 `ga verify --only launch,render,input`：**PASS**（loads, API complete, no errors / drawn and alive on supported platforms / pointer on "opt-0", state changed; all 5 actions clickable）；报告 `qa/subsets/launch-render-input/verification.json`，截图 `qa/shots/opening-1280x800-zh-CN.png`、`opening-390x844-zh-CN.png`。
-- 当前构建摘要与预览/侍服一致：`sha256:92f3f4f6…493a`（serve 31924、preview 49207 都已重启为新快照）。
+- 当前构建摘要与预览/侍服一致：`sha256:882fb1d1…ff58d`（serve 31924、preview 55141 都已重启为新快照）。
 
 **未完成 / 未验证（如实披露）：**
 - **完整 `ga verify` 未通过、也未在最新构建上重跑**：更早的完整运行在 i18n、feel、a11y、onboarding、readability、copy、firstlook、ux、notext、anim、art、world、outcome、difficulty、coverage、groundTruth、env、mastery 等套件失败，controls/audio 未跑，原因是这些套件面向固定视口、零滚动的游戏（要求单屏无滚动、全文字号≥18px、随机玩家胜率≤5% 且胜利至少 20 步、需 headless 规则内核与训练环境契约等），与长页面刷题应用不匹配；本轮没有修这些项，只做了 launch/render/input 子集验证与自测。`qa/verification.json` 与 `qa/subsets/…/verification.json` 请以最新文件为准。
@@ -89,6 +91,7 @@ GA_CHROMIUM_CHANNEL=chrome XDG_STATE_HOME="$PWD/.state" \
 # 自测
 node tools/e2e-full.cjs
 node tools/dojo-test.cjs
+node tools/guide-test.cjs
 node tools/itto-test.cjs
 node tools/itto-detail-check.cjs
 # 官方子集验证

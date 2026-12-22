@@ -1,0 +1,37 @@
+PASS home has guide card
+PASS home guide card starts at 0 / 4
+PASS home has 7 dojo cards
+PASS guide view renders 4 steps
+PASS guide progress 0 / 4
+PASS guide-read marks read step
+PASS guide progress 1 / 4 after read
+PASS guide quiz starts with title
+PASS guide quiz has 4 or more options
+PASS unanswered quiz shows giveup button
+PASS giveup reveals analysis
+PASS giveup chip says 已看解析
+PASS giveup marks a wrong answer in save
+PASS giveup marks picked -1
+PASS guide quiz finishes at summary
+PASS summary has 继续今天的带学 button
+PASS guide progress 2 / 4 after quiz
+PASS wrong-practice finishes at summary
+PASS guide progress 3 / 4 after wrong step
+PASS wrong book cleared after correct retry
+PASS daily step navigates home with daily card
+PASS daily episode exposes opt action
+PASS daily answered
+PASS daily step auto-completed
+PASS guide progress 4 / 4
+PASS guide has no pending step buttons (only optional read-more)
+PASS after reload home guide card is complete
+PASS after reload progress still 4 / 4 in save
+PASS stale guide date resets progress to 0 / 4
+PASS guide view shows 0 / 4 after stale-date reset
+PASS mobile home has no horizontal overflow
+PASS mobile guide card button >= 44px
+PASS mobile guide view has no horizontal overflow
+PASS mobile guide step button >= 44px
+PASS mobile giveup button >= 44px
+PASS mobile quiz has no horizontal overflow
+guide: 36/36 PASS, errors 0

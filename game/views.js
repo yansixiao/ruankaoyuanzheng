@@ -3,7 +3,8 @@
 
 /* ================= 顶栏 / 底部导航 ================= */
 function activeNav() {
-  return NAV_IDS.indexOf(view) >= 0 ? view : (ui.origin || 'home');
+  const nav = NAV_IDS.indexOf(view) >= 0 ? view : (ui.origin || 'home');
+  return nav === 'guide' ? 'home' : nav;
 }
 
 function topbarHTML() {
@@ -169,7 +170,7 @@ function homeHTML() {
     '<button class="panel mini-card" data-act="go" data-view="dojo" data-tab="itto"><span class="mini-icon">' + icon('target') + '</span><span><b>十大管理图谱</b><small>点过程看 ITTO，点文件工具查关联</small></span><span class="mini-go">理关系 ' + icon('chevronRight') + '</span></button>' +
     '<button class="panel mini-card" data-act="go" data-view="practice" data-tab="mastery"><span class="mini-icon">' + icon('target') + '</span><span><b>综合知识刷题</b><small>按章节掌握度推进，错题自动收入错题本</small></span><span class="mini-go">去刷题 ' + icon('chevronRight') + '</span></button>' +
     '</div>';
-  return heroHTML() + dojo + quick + dailyCardHTML() +
+  return heroHTML() + guideCardHTML() + dojo + quick + dailyCardHTML() +
     '<div class="section-head"><div><div class="section-title">章节地图</div><div class="section-sub">26 卷 · 已答 ' + st.answered + ' / ' + TOTAL_Q + ' · 掌握 ' + st.mastered + ' 题 · 已斩首领 ' + st.bosses + ' / 25</div></div>' +
     '<div class="muted" style="font-size:12px">掌握 = 同一题连续答对 2 次</div></div>' +
     '<div class="chapter-grid">' + CHAPTERS.map(chapterCardHTML).join('') + '</div>' +
@@ -419,7 +420,7 @@ function quizHTML() {
   }
 
   const resultChip = answered
-    ? (session.picked === q.a ? '<span class="result-chip ok">' + icon('check') + ' 回答正确</span>' : '<span class="result-chip bad">' + icon('x') + ' 回答错误</span>')
+    ? (session.picked === q.a ? '<span class="result-chip ok">' + icon('check') + ' 回答正确</span>' : (session.picked === -1 ? '<span class="result-chip bad">' + icon('x') + ' 已看解析</span>' : '<span class="result-chip bad">' + icon('x') + ' 回答错误</span>'))
     : '';
   const hint = session.hint ? '<div class="hint-box"><b>' + (session.hint.indexOf('慧眼符') === 0 ? '慧眼符' : '提示') + '</b> · ' + esc(session.hint) + '</div>' : '';
   const explain = answered ? '<div class="explain-box"><span class="ex-label">' + icon('book') + ' 解析</span>' + esc(q.e || '本题暂无解析。') + '</div>' : '';
@@ -445,7 +446,7 @@ function quizHTML() {
       '<div class="quiz-bottom">' +
         '<div class="left">' + quizItemsHTML() + '<span class="key-hint">' + keyHint + '</span></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-          (answered ? '<button class="btn btn-primary btn-next" data-act="next-q">' + nextLabel + ' ' + icon('arrowRight') + '</button>' : '<span class="key-hint">' + hintText + '</span>') +
+          (answered ? '<button class="btn btn-primary btn-next" data-act="next-q">' + nextLabel + ' ' + icon('arrowRight') + '</button>' : '<button class="btn btn-paper btn-next" data-act="answer-giveup">不会，直接看解析</button>') +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -526,7 +527,8 @@ function summaryHTML() {
     (review.length ? '<details class="wrong-mini" open><summary>错题与未答回顾（' + review.length + ' 题）' + (wrongOnly ? ' · 错题已收入错题本' : '') + '</summary>' + reviewHTML +
       (review.length > 8 ? '<div class="wm-item">还有 ' + (review.length - 8) + ' 题，这里只列前 8 题。</div>' : '') + '</details>' : '') +
     '<div class="summary-actions">' +
-      '<button class="btn btn-primary" data-act="summary-retry">' + icon('refresh') + ' 再来一次</button>' +
+      (s.mode === 'guide' || s.mode === 'guidewrong' ? '<button class="btn btn-primary" data-act="summary-guide">' + icon('arrowRight') + ' 继续今天的带学</button>' : '') +
+      '<button class="btn ' + (s.mode === 'guide' || s.mode === 'guidewrong' ? 'btn-paper' : 'btn-primary') + '" data-act="summary-retry">' + icon('refresh') + ' 再来一次</button>' +
       '<button class="btn btn-paper" data-act="summary-leave">' + icon('arrowLeft') + ' 返回' + backLabel + '</button>' +
       (s.wrong > 0 ? '<button class="btn btn-paper" data-act="summary-wrong">' + icon('book') + ' 去错题本</button>' : '') +
     '</div>' +
@@ -822,6 +824,7 @@ function render() {
     else if (view === 'quiz') html = quizHTML();
     else if (view === 'exam') html = examHTML();
     else if (view === 'examResult') html = examResultHTML();
+    else if (view === 'guide') html = guideHTML();
     else html = homeHTML();
     sc.innerHTML = html;
   }

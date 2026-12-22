@@ -197,12 +197,16 @@ function loseHeart(s) {
   return s.hearts <= 0;
 }
 
-function answerQuiz(idx) {
+function answerQuiz(idx, giveup) {
   if (!session || session.finished || session.revealed) return;
   const q = session.qs[session.idx];
   if (!q) return;
-  if (idx < 0 || idx >= q.o.length) return;
-  if (session.eliminated && session.eliminated.indexOf(idx) >= 0) return;
+  if (giveup) {
+    idx = -1;
+  } else {
+    if (idx < 0 || idx >= q.o.length) return;
+    if (session.eliminated && session.eliminated.indexOf(idx) >= 0) return;
+  }
 
   const correct = idx === q.a;
   session.answers[q.id] = { p: idx, c: correct };
@@ -299,6 +303,8 @@ function finishSession(reason) {
   const s = session;
   if (!s || s.finished) return;
   s.finished = true;
+  if (s.mode === 'guide') guideComplete('quiz');
+  if (s.mode === 'guidewrong') guideComplete('wrong');
   const total = s.qs.length;
   const pct = total ? s.right / total : 0;
 
@@ -386,7 +392,7 @@ function finishSession(reason) {
 function exitQuiz() {
   session = null;
   let target = ui.origin || 'home';
-  if (NAV_IDS.indexOf(target) < 0) target = 'home';
+  if (NAV_IDS.indexOf(target) < 0 && target !== 'guide') target = 'home';
   view = target;
   ui.modal = null;
   closeModal();
@@ -408,9 +414,11 @@ function retrySession() {
   else if (r.type === 'fav') ok = startFavPractice();
   else if (r.type === 'dailytrial') ok = startDailyTrial();
   else if (r.type === 'quicktrial') ok = startQuickTrial();
+  else if (r.type === 'guide') { ui.origin = 'guide'; guideStartQuiz(); ok = !!session; }
+  else if (r.type === 'guidewrong') { ui.origin = 'guide'; guideStartWrong(); ok = !!session; }
   if (!ok || !session) {
     let target = ui.origin || 'home';
-    if (NAV_IDS.indexOf(target) < 0) target = 'home';
+    if (NAV_IDS.indexOf(target) < 0 && target !== 'guide') target = 'home';
     view = target;
     render();
   }
@@ -716,7 +724,7 @@ function submitExam(auto) {
 
 /* ================= 导航与其他操作 ================= */
 function go(v, tab) {
-  if (v !== 'home' && v !== 'practice' && v !== 'dojo' && v !== 'trials' && v !== 'academy') v = 'home';
+  if (v !== 'home' && v !== 'practice' && v !== 'dojo' && v !== 'trials' && v !== 'academy' && v !== 'guide') v = 'home';
   if (view === 'quiz' && session && !session.finished) {
     openModal('confirm-leave');
     return;
@@ -732,7 +740,7 @@ function go(v, tab) {
   } else if (v === 'practice' && tab) {
     ui.practiceTab = tab;
   }
-  ui.origin = v;
+  ui.origin = v === 'guide' ? 'home' : v;
   view = v;
   ui.modal = null;
   closeModal();
@@ -862,6 +870,10 @@ document.addEventListener('click', function (e) {
 
   switch (act) {
     case 'go': go(el.dataset.view, el.dataset.tab); break;
+    case 'guide-step': guideStep(el.dataset.id); break;
+    case 'guide-read': guideReadDone(); break;
+    case 'answer-giveup': answerQuiz(-1, true); break;
+    case 'summary-guide': { session = null; ui.modal = null; closeModal(); ui.origin = 'guide'; view = 'guide'; render(); scrollTop(); break; }
     case 'dojo-tab': dojoTabClick(el.dataset.tab); break;
     case 'know-open': knowOpen(el.dataset.id); break;
     case 'know-nav': knowNav(el.dataset.id); break;

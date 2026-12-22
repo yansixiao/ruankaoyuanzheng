@@ -650,6 +650,7 @@ function knowDetailHTML() {
     '<div class="dojo-footbar">' +
       '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (prev ? esc(String(prev.id)) : '') + '"' + (prev ? '' : ' disabled') + '>' + icon('arrowLeft') + ' 上一个考点</button>' +
       '<span class="spacer"></span>' +
+      '<button class="btn btn-primary btn-sm" data-act="guide-read">' + icon('check') + ' 我读懂了</button>' +
       '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (next ? esc(String(next.id)) : '') + '"' + (next ? '' : ' disabled') + '>下一个考点 ' + icon('arrowRight') + '</button>' +
     '</div>';
 }
