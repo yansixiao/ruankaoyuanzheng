@@ -656,6 +656,7 @@ function knowDetailHTML() {
   const next = idx >= 0 && idx < data.sections.length - 1 ? data.sections[idx + 1] : null;
   const mn = (sec.mnemonics || []).map((m) => '<li>' + multiLine(m) + '</li>').join('');
   const traps = (sec.traps || []).map((m) => '<li>' + multiLine(m) + '</li>').join('');
+  const kpCid = (typeof guideTargetChapterId === 'function') ? guideTargetChapterId(sec) : null;
   return '<div class="dojo-crumbs"><button class="btn btn-ghost btn-sm" data-act="dojo-tab" data-tab="know">' + icon('arrowLeft') + ' 返回锦囊目录</button>' + starsHTML(sec.star || 3) + (sec.sourcePage ? '<span class="muted" style="font-size:12px">资料 P' + esc(sec.sourcePage) + '</span>' : '') + '</div>' +
     '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(sec.title) + '</h2>' + (sec.summary ? '<p class="dojo-essence">' + multiLine(sec.summary) + '</p>' : '') + '</div>' +
     (sec.points && sec.points.length ? '<div class="dojo-pitfalls know-box"><h4>' + icon('book') + ' 核心考点</h4>' + knowPointsHTML(sec.points) + '</div>' : '') +
@@ -664,6 +665,7 @@ function knowDetailHTML() {
     '<div class="dojo-footbar">' +
       '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (prev ? esc(String(prev.id)) : '') + '"' + (prev ? '' : ' disabled') + '>' + icon('arrowLeft') + ' 上一个考点</button>' +
       '<span class="spacer"></span>' +
+      (kpCid ? '<button class="btn btn-paper btn-sm" data-act="know-practice" data-cid="' + esc(String(kpCid)) + '">' + icon('target') + ' 练本章 5 题</button>' : '') +
       '<button class="btn btn-primary btn-sm" data-act="guide-read">' + icon('check') + ' 我读懂了</button>' +
       '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (next ? esc(String(next.id)) : '') + '"' + (next ? '' : ' disabled') + '>下一个考点 ' + icon('arrowRight') + '</button>' +
     '</div>';

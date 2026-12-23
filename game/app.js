@@ -299,6 +299,21 @@ function useEye() {
   render();
 }
 
+function startKnowPractice(cid) {
+  cid = Number(cid);
+  const ch = CH_BY_ID.get(cid);
+  const pool = chapterPool(cid);
+  if (!ch || !pool.length) { toast('这一章暂时没有可练的题目', 'info', 'book'); return false; }
+  const picked = shuffle(pool).slice(0, Math.min(5, pool.length));
+  return startSession({
+    mode: 'knowpractice',
+    title: '第' + ch.n + '章 · 5 题快速练',
+    qs: picked,
+    chapterId: cid,
+    replay: { type: 'knowpractice', cid: cid }
+  });
+}
+
 function finishSession(reason) {
   const s = session;
   if (!s || s.finished) return;
@@ -416,6 +431,7 @@ function retrySession() {
   else if (r.type === 'quicktrial') ok = startQuickTrial();
   else if (r.type === 'guide') { ui.origin = 'guide'; guideStartQuiz(); ok = !!session; }
   else if (r.type === 'guidewrong') { ui.origin = 'guide'; guideStartWrong(); ok = !!session; }
+  else if (r.type === 'knowpractice') ok = startKnowPractice(cid);
   if (!ok || !session) {
     let target = ui.origin || 'home';
     if (NAV_IDS.indexOf(target) < 0 && target !== 'guide') target = 'home';
@@ -879,6 +895,7 @@ document.addEventListener('click', function (e) {
     case 'know-nav': knowNav(el.dataset.id); break;
     case 'know-search': knowSearch(); break;
     case 'know-clear': knowClear(); break;
+    case 'know-practice': startKnowPractice(el.dataset.cid); break;
     case 'itto-area': ittoArea(el.dataset.area); break;
     case 'itto-open': ittoOpen(el.dataset.pid, !!(el.closest && el.closest('#itto-area'))); break;
     case 'itto-item': ittoItem(el.dataset.item, el.dataset.role); break;

@@ -481,6 +481,11 @@ function summaryHTML() {
     sealCls = s.win ? 'win' : 'lose';
     title = '限时刷题 · 二十题';
     sub = s.win ? '及格线 60%，这把稳了' : '及格线 60%，回去错题本磨一磨';
+  } else if (s.mode === 'knowpractice') {
+    seal = s.win ? '掌握' : '再看一遍';
+    sealCls = s.win ? 'win' : 'lose';
+    title = s.title || '知识锦囊 · 5 题快速练';
+    sub = s.win ? '答对 ' + s.right + ' / ' + total + '，这一章的核心考点稳了' : '答对 ' + s.right + ' / ' + total + '，答错的题已进错题本，回锦囊再看一眼';
   } else {
     seal = s.win ? '完成' : '待续';
     sealCls = s.win ? 'win' : 'lose';
