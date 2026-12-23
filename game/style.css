@@ -1228,3 +1228,8 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .guide-read-btn { margin-left: 0; width: 100%; }
   .dojo-footbar { flex-wrap: wrap; }
 }
+
+/* 知识锦囊搜索 */
+.know-searchrow { margin-top: 4px; }
+.know-searchrow .dojo-input { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
+.know-searchinfo { font-size: 13px; margin: -2px 2px 12px; }

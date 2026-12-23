@@ -877,6 +877,8 @@ document.addEventListener('click', function (e) {
     case 'dojo-tab': dojoTabClick(el.dataset.tab); break;
     case 'know-open': knowOpen(el.dataset.id); break;
     case 'know-nav': knowNav(el.dataset.id); break;
+    case 'know-search': knowSearch(); break;
+    case 'know-clear': knowClear(); break;
     case 'itto-area': ittoArea(el.dataset.area); break;
     case 'itto-open': ittoOpen(el.dataset.pid, !!(el.closest && el.closest('#itto-area'))); break;
     case 'itto-item': ittoItem(el.dataset.item, el.dataset.role); break;

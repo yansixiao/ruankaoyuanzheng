@@ -14,7 +14,7 @@ let calcUI = { topicId: null, idx: 0, revealed: false, result: '', input: '' };
 let caseUI = { chapterId: null, idx: 0, revealed: false, draft: '' };
 let thesisDraft = null;
 let thesisTopicId = 'integration';
-let knowUI = { sectionId: null };
+let knowUI = { sectionId: null, query: '' };
 let ittoUI = { areaId: 'integration', pid: 'integration-charter', query: '' };
 let _ittoIdx = null;
 
@@ -117,7 +117,7 @@ function dojoSetTab(tab, silent) {
   dojoTab = tab || 'journey';
   calcUI = { topicId: null, idx: 0, revealed: false, result: '', input: '' };
   caseUI = { chapterId: null, idx: 0, revealed: false, draft: '' };
-  knowUI = { sectionId: null };
+  knowUI = { sectionId: null, query: '' };
   if (!silent) { render(); scrollTop(); }
 }
 function dojoReset() {
@@ -608,30 +608,44 @@ function knowPointsHTML(pts) {
     return '<div class="kp"><span class="kp-num">' + (i + 1) + '</span><span class="kp-text">' + (p.t ? '<b class="kp-t">' + esc(p.t) + '</b>' : '') + (p.d ? multiLine(p.d) : '') + '</span></div>';
   }).join('') + '</div>';
 }
+function knowText(sec) {
+  const pts = (sec.points || []).map((p) => typeof p === 'string' ? p : ((p && p.t ? p.t : '') + ' ' + (p && p.d ? p.d : ''))).join(' ');
+  return [sec.title, sec.group, sec.summary, pts, (sec.mnemonics || []).join(' '), (sec.traps || []).join(' ')].join(' ').toLowerCase();
+}
 function knowTabHTML() {
   if (knowUI.sectionId) return knowDetailHTML();
   const data = knowData();
   if (!data.sections.length) {
     return '<div class="panel empty-state" style="padding:30px"><div><b>知识锦囊整理中</b></div><div class="muted" style="margin-top:6px">正在从《综合知识》一本通里整理高频考点、记忆口诀与易错点。</div></div>';
   }
+  const q = String(knowUI.query || '').trim();
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matched = toks.length ? data.sections.filter((sec) => { const t = knowText(sec); return toks.every((k) => t.indexOf(k) >= 0); }) : data.sections;
   const groups = [];
   const seen = {};
-  data.sections.forEach((sec) => {
+  matched.forEach((sec) => {
     const g = sec.group || '综合知识';
     if (!seen[g]) { seen[g] = { name: g, items: [] }; groups.push(seen[g]); }
     seen[g].items.push(sec);
   });
-  const body = groups.map((g) => '<div class="dojo-group"><div class="dojo-group-title">' + esc(g.name) + ' <span class="muted" style="font-weight:400;font-size:12px">' + g.items.length + ' 个考点</span></div><div class="dojo-grid">' +
+  const searchRow = '<div class="itto-searchrow know-searchrow">' +
+    '<input id="know-search" class="dojo-input" type="search" placeholder="搜考点，如：挣值、风险、合同、WBS" value="' + esc(q) + '" autocomplete="off">' +
+    '<button class="btn btn-paper btn-sm" data-act="know-search">搜索</button>' +
+    (q ? '<button class="btn btn-ghost btn-sm" data-act="know-clear">清空</button>' : '') +
+    '</div>' +
+    (q ? '<div class="know-searchinfo muted">共 ' + data.sections.length + ' 个考点 · 关键词「' + esc(q) + '」匹配 ' + matched.length + ' 个</div>' : '');
+  const body = groups.length ? groups.map((g) => '<div class="dojo-group"><div class="dojo-group-title">' + esc(g.name) + ' <span class="muted" style="font-weight:400;font-size:12px">' + g.items.length + ' 个考点</span></div><div class="dojo-grid">' +
     g.items.map((sec) => '<button class="panel dojo-topic" data-act="know-open" data-id="' + esc(String(sec.id)) + '">' +
       '<span class="dt-icon">' + icon('book') + '</span>' +
       '<span class="dt-main"><span class="dt-title">' + esc(sec.title) + '</span>' +
       '<span class="dt-sub">' + esc(sec.summary || '') + '</span>' +
       '<span class="dt-meta">' + starsHTML(sec.star || 3) + ((sec.mnemonics && sec.mnemonics.length) ? '<span class="tag gold">口诀 ' + sec.mnemonics.length + '</span>' : '') + ((sec.points && sec.points.length) ? '<span class="tag">要点 ' + sec.points.length + '</span>' : '') + '</span></span>' +
-      '</button>').join('') + '</div></div>').join('');
+      '</button>').join('') + '</div></div>').join('') :
+    '<div class="panel empty-state" style="padding:30px"><div><b>没有找到匹配的考点</b></div><div class="muted" style="margin-top:6px">换个关键词试试，例如：挣值、风险、合同、WBS。</div></div>';
   return '<div class="dojo-hero panel"><div class="dh-icon">' + icon('book') + '</div><div><div class="dh-eyebrow">知识锦囊 · 综合知识</div><div class="dh-title">高频考点、记忆口诀、易错点，一页一个</div><div class="dh-text">来自《综合知识》一本通（2027年·野人软考）。先看考情与要点，再记口诀与易错点；配套练习在「章节地图」「试炼场」与计算/案例演武场。</div>' +
     (data.intro ? '<div class="dh-text" style="margin-top:8px;opacity:.86">' + multiLine(data.intro) + '</div>' : '') +
     '<div class="dh-meta"><span class="tag gold">' + data.sections.length + ' 个考点</span><span class="tag">' + groups.length + ' 组</span><span class="tag">信息来源：原书 OCR 整理</span></div></div></div>' +
-    body;
+    searchRow + body;
 }
 function knowDetailHTML() {
   const sec = knowSectionById(knowUI.sectionId);
@@ -656,6 +670,14 @@ function knowDetailHTML() {
 }
 function knowOpen(id) { knowUI = { sectionId: String(id) }; render(); scrollTop(); }
 function knowNav(id) { if (id) { knowUI = { sectionId: String(id) }; render(); scrollTop(); } }
+function knowSearch() {
+  const el = document.getElementById('know-search');
+  knowUI.query = el ? String(el.value || '').trim() : '';
+  knowUI.sectionId = null;
+  render();
+  if (knowUI.query) { const info = document.querySelector('.know-searchinfo'); if (info && info.scrollIntoView) info.scrollIntoView({ block: 'center' }); }
+}
+function knowClear() { knowUI.query = ''; knowUI.sectionId = null; render(); scrollTop(); }
 
 
 /* ================= 十大管理 ITTO 图谱 ================= */
@@ -1077,6 +1099,9 @@ document.addEventListener('keydown', function (e) {
   } else if (e.target && e.target.id === 'itto-search') {
     e.preventDefault();
     ittoSearch();
+  } else if (e.target && e.target.id === 'know-search') {
+    e.preventDefault();
+    knowSearch();
   }
 });
 

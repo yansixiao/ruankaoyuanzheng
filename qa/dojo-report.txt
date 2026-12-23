@@ -22,6 +22,10 @@ PASS thesis fill template adds structure
 PASS thesis outline persists after reload
 PASS thesis checklist persists
 PASS know sections rendered
+PASS know search box shown
+PASS know search filters by keyword
+PASS know search empty state
+PASS know search clear restores list
 PASS know detail opens
 PASS know prev/next works
 PASS mobile no horizontal overflow @journey
@@ -31,5 +35,5 @@ PASS mobile no horizontal overflow @thesis
 PASS mobile no horizontal overflow @know
 PASS mobile no horizontal overflow @itto
 PASS zero console/page errors
-SUMMARY 33/33
+SUMMARY 37/37
 ERRORS 0
