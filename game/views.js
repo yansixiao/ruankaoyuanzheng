@@ -269,6 +269,51 @@ function achHTML() {
     '<div class="ach-grid">' + cards + '</div>';
 }
 
+function weekTrendHTML() {
+  const items = [];
+  for (const h of (save.history || [])) if (h && h.t) items.push(h);
+  for (const h of ((save.exam && save.exam.history) || [])) if (h && h.t) items.push(h);
+  const now = new Date();
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    days.push({
+      key: todayKey(d),
+      label: i === 0 ? '今天' : '周' + '日一二三四五六'[d.getDay()],
+      date: (d.getMonth() + 1) + '/' + d.getDate(),
+      total: 0, right: 0, n: 0
+    });
+  }
+  const byKey = {};
+  days.forEach((d) => { byKey[d.key] = d; });
+  for (const h of items) {
+    const d = byKey[todayKey(new Date(h.t))];
+    if (!d) continue;
+    const total = Math.max(0, Math.round(Number(h.total) || 0));
+    const right = Math.min(total, Math.max(0, Math.round(Number(h.right) || 0)));
+    d.total += total; d.right += right; d.n += 1;
+  }
+  const weekTotal = days.reduce((s, d) => s + d.total, 0);
+  if (!weekTotal && !days.some((d) => d.n)) return '';
+  const weekRight = days.reduce((s, d) => s + d.right, 0);
+  const activeDays = days.filter((d) => d.total > 0 || d.n > 0).length;
+  const acc = weekTotal ? Math.round(weekRight / weekTotal * 100) : 0;
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const todayK = todayKey();
+  const cols = days.map((d) => {
+    const h = d.total ? Math.max(6, Math.round(d.total / max * 100)) : 0;
+    const pct = d.total ? Math.round(d.right / d.total * 100) : 0;
+    return '<div class="trend-col' + (d.key === todayK ? ' today' : '') + '" title="' + d.date + ' · ' + d.total + ' 题 · 正确率 ' + pct + '%">' +
+      '<span class="trend-num">' + (d.total || '') + '</span>' +
+      '<span class="trend-barwrap"><i class="trend-bar" style="height:' + h + '%"></i></span>' +
+      '<span class="trend-day">' + d.label + '</span></div>';
+  }).join('');
+  return '<div class="panel trend-card" aria-label="近 7 天学习趋势">' +
+    '<div class="trend-head"><div class="trend-title">近 7 天学习趋势</div>' +
+    '<div class="trend-sum">做题 <b>' + weekTotal + '</b> 题 · 答对 <b>' + weekRight + '</b> 题 · 正确率 <b>' + acc + '%</b> · 学了 <b>' + activeDays + '</b> 天</div></div>' +
+    '<div class="trend-chart">' + cols + '</div></div>';
+}
+
 function historyHTML() {
   const rows = [];
   for (const h of (save.history || [])) rows.push(h);
@@ -285,7 +330,7 @@ function historyHTML() {
       '<span class="hr-score">' + (h.right != null ? h.right + '/' + h.total + ' · ' : '') + (h.pct != null ? h.pct + '%' : '') + '</span>' +
       '<span class="hr-date">' + fmtDate(h.t) + '</span></div>';
   }).join('');
-  return '<div class="list-head"><div><div class="lh-title">' + icon('clock') + ' 练习记录</div><div class="lh-sub">最近 ' + Math.min(60, rows.length) + ' 条（含考试）</div></div></div><div class="history-list">' + html + '</div>';
+  return weekTrendHTML() + '<div class="list-head" style="margin-top:14px"><div><div class="lh-title">' + icon('clock') + ' 最近的练习</div><div class="lh-sub">最近 ' + Math.min(60, rows.length) + ' 条（含考试）</div></div></div><div class="history-list">' + html + '</div>';
 }
 
 function practiceHTML() {

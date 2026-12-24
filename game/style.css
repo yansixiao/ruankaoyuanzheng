@@ -1242,3 +1242,26 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
 .qf-chip.active { color: #1f180e; background: linear-gradient(135deg, #f7e2b4, #d8ae64); border-color: transparent; font-weight: 700; }
 .qf-chip b { font-weight: 700; opacity: .8; }
 @media (max-width: 760px) { .qf-chip { min-height: 40px; padding: 6px 12px; } }
+
+/* ===== v0.12 练习记录 · 近 7 天学习趋势 ===== */
+.trend-card { margin-top: 14px; padding: 18px 20px 14px; }
+.trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.trend-title { font-family: var(--serif); font-size: 17px; color: #f0e5ce; letter-spacing: .02em; }
+.trend-sum { font-size: 12px; color: var(--muted); }
+.trend-sum b { color: var(--gold-2); font-variant-numeric: tabular-nums; font-weight: 700; }
+.trend-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; }
+.trend-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.trend-num { font-size: 12px; line-height: 16px; min-height: 16px; color: #d8cfc0; font-variant-numeric: tabular-nums; }
+.trend-barwrap { width: 100%; max-width: 34px; height: 84px; display: flex; align-items: flex-end; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.trend-bar { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, rgba(232, 196, 124, .95), rgba(180, 138, 69, .55)); }
+.trend-col.today .trend-bar { background: linear-gradient(180deg, #f5d792, #d8ae64); box-shadow: 0 0 12px rgba(232, 196, 124, .35); }
+.trend-col.today .trend-num, .trend-col.today .trend-day { color: var(--gold-2); font-weight: 700; }
+.trend-day { font-size: 11px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 760px) {
+  .trend-card { padding: 14px 14px 10px; }
+  .trend-head { margin-bottom: 10px; }
+  .trend-chart { gap: 5px; }
+  .trend-barwrap { height: 64px; max-width: 26px; }
+  .trend-num { font-size: 11px; }
+  .trend-day { font-size: 10.5px; }
+}

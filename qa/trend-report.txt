@@ -1,0 +1,26 @@
+trend-test 2026-12-24T10:04:53.626Z
+PASS trend card visible
+PASS trend title
+PASS 7 day columns
+PASS today is last and labeled 今天
+PASS today total = 15 (10+5, two entries)
+PASS yesterday total = 10
+PASS 3 days ago total = 75 (from exam history)
+PASS chart total = 100 (8-days-ago 10 excluded)
+PASS summary: 做题 100 题
+PASS summary: 答对 42 题
+PASS summary: 正确率 42%
+PASS summary: 学了 3 天
+PASS max day bar = 100%
+PASS zero day bar = 0%
+PASS today column has today class
+PASS trend col has descriptive title
+PASS history list still shows 5 rows (incl. 8 days ago)
+PASS history list heading
+PASS newest history row first (随堂练习)
+PASS empty history: no trend card
+PASS empty history: keeps empty state text
+PASS mobile: 7 cols visible
+PASS mobile: no horizontal overflow
+PASS mobile: trend card fits viewport
+24/24 PASS, errors=0
