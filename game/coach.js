@@ -109,6 +109,11 @@ function coachMatchConcepts(q, limit) {
       else if (coachTextHit(expl, w)) s += 1;
     }
     if (s > 0 && chN != null && c.ch === chN) s += 2;
+    // 过程名+题型优先：题干主语是某过程（“控制范围”过程/控制范围的输入…）时，
+    // 该过程概念压过条目里出现的单个概念词，避免组合题抓错主概念
+    if (COACH_PROCESSES.indexOf(c.n) >= 0 &&
+        (stem.indexOf('“' + c.n + '”') >= 0 || stem.indexOf(c.n + '过程') >= 0 ||
+         stem.indexOf(c.n + '的输入') >= 0 || stem.indexOf(c.n + '的输出') >= 0 || stem.indexOf(c.n + '的工具') >= 0)) s += 20;
     if (s > 0) scored.push({ c: c, s: s });
   }
   scored.sort((a, b) => b.s - a.s);
@@ -126,8 +131,259 @@ function coachConceptForOption(text) {
   return best ? best.c : null;
 }
 
+/* ---------- 过程名识别（主概念：过程名+题型优先，关键词只作辅助） ---------- */
+const COACH_PROCESSES = ['制定项目章程', '制定项目管理计划', '指导与管理项目工作', '管理项目知识', '监控项目工作', '实施整体变更控制', '结束项目或阶段',
+'规划范围管理', '收集需求', '定义范围', '创建WBS', '创建 WBS', '确认范围', '控制范围',
+'规划进度管理', '定义活动', '排列活动顺序', '估算活动持续时间', '制定进度计划', '控制进度',
+'规划成本管理', '估算成本', '制定预算', '控制成本',
+'规划质量管理', '管理质量', '控制质量',
+'规划资源管理', '估算活动资源', '获取资源', '建设团队', '管理团队', '控制资源',
+'规划沟通管理', '管理沟通', '监督沟通',
+'规划风险管理', '识别风险', '实施定性风险分析', '实施定量风险分析', '规划风险应对', '实施风险应对', '监督风险',
+'规划采购管理', '实施采购', '控制采购',
+'识别干系人', '规划干系人参与', '管理干系人参与', '监督干系人参与'];
+function coachProcessInStem(stem) {
+const s = String(stem || '');
+let best = null;
+for (const p of COACH_PROCESSES) {
+const idx = s.indexOf(p);
+if (idx < 0) continue;
+// 过程名出现在编号条目之前才算题干主语；条目里出现的过程名是被判定对象
+const circledIdx = s.search(/[①②③④⑤⑥⑦⑧⑨⑩]/);
+if (circledIdx >= 0 && idx > circledIdx) continue;
+if (!best || p.length > best.length) best = p;
+}
+return best? best.replace(/\s/g, ''): null;
+}
+function coachConceptByName(name) {
+if (!name) return null;
+return COACH.concepts.find((c) => c.n === name) || null;
+}
+
+/* ---------- 因果链教学数据（概念对 / 知识锦囊 / 组合解析共用） ---------- */
+const COACH_CAUSAL = COACH.causal || {};
+function coachCausalData(processName) {
+return processName && COACH_CAUSAL[processName]? COACH_CAUSAL[processName]: null;
+}
+function coachCausalForConcept(concept) {
+if (!concept) return null;
+if (COACH_CAUSAL[concept.n]) return { name: concept.n, data: COACH_CAUSAL[concept.n]};
+for (const name of Object.keys(COACH_CAUSAL)) {
+if (COACH_CAUSAL[name].cid && COACH_CAUSAL[name].cid === concept.id) return { name: name, data: COACH_CAUSAL[name]};
+}
+return null;
+}
+function coachCausalHTML(processName, compact) {
+const d = coachCausalData(processName);
+if (!d) return '';
+const e = (typeof esc === 'function')? esc: function (s) { return String(s == null? '': s);};
+if (compact) {
+return '<div class="coach-layer coach-causal"><b>为什么是这样 · ' + e(processName) + '</b><p>' + e(d.problem) + '</p>' +
+'<p class="coach-hook">' + e(d.hook) + '</p></div>';
+}
+const inputs = (d.inputs || []).map((x) => '<li><b>' + e(x.n) + '</b>——' + e(x.why) + '</li>').join('');
+const outputs = (d.outputs || []).map((x) => '<li><b>' + e(x.n) + '</b> → ' + e(x.to) + '</li>').join('');
+return '<div class="coach-layer coach-causal"><b>为什么是这样 · ' + e(processName) + '的因果链</b>' +
+'<p><b>解决什么问题：</b>' + e(d.problem) + '</p>' +
+(d.scene? '<p><b>放到你的项目里：</b>' + e(d.scene) + '</p>': '') +
+(inputs? '<p><b>输入为什么需要</b>（缺了它，哪一步判断就做不了）：</p><ul class="coach-chain">' + inputs + '</ul>': '') +
+'<p><b>类别为什么这样分：</b>' + e(d.category) + '</p>' +
+'<p><b>工具为什么用：</b>' + e(d.tools) + '</p>' +
+(outputs? '<p><b>输出为什么产生、流向哪里：</b></p><ul class="coach-chain">' + outputs + '</ul>': '') +
+'<p class="coach-hook">' + e(d.hook) + '</p></div>';
+}
+
+/* ---------- ITTO 分类词典 ---------- */
+const COACH_ITTO_ITEMS = COACH.ittoItems || [];
+function coachClassifyItem(text) {
+const t = String(text || '').replace(/[\s。；;、,，：:（）()]/g, '');
+if (!t) return null;
+let best = null;
+for (const it of COACH_ITTO_ITEMS) {
+const n = it.n.replace(/\s/g, '');
+if (t === n) return it;
+if (t.indexOf(n) >= 0 && (!best || n.length > best.n.length)) best = it;
+}
+if (best) return best;
+// 后缀规则（类别由产生时机决定）：子计划=规矩，基准=尺子，登记册/日志=台账
+if (/管理计划$/.test(t) || /参与计划$/.test(t)) return { n: t, cat: '项目管理计划组件（子计划）', role: '事先约定的规矩：这一领域怎么管、偏差怎么处理', byRule: true};
+if (/基准$/.test(t)) return { n: t, cat: '项目管理计划组件（基准）', role: '对照的尺子：批准后量偏差的依据', byRule: true};
+if (/(登记册|日志)$/.test(t)) return { n: t, cat: '项目文件', role: '执行中不断更新的台账', byRule: true};
+if (/变更请求$/.test(t)) return { n: t, cat: '过程输出', role: '判断之后开出的单子，批准后才实施', byRule: true};
+return null;
+}
+
+/* ---------- 组合题 / 归属题解析（优先于单概念匹配） ---------- */
+const COACH_CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩';
+function coachParseCombo(q) {
+if (!q ||!q.o || q.o.length < 2) return null;
+const stem = String(q.q || '');
+const marks = stem.match(/[①②③④⑤⑥⑦⑧⑨⑩]/g);
+if (!marks || marks.length < 3) return null;
+const comboOpts = q.o.filter((o) => /^[①②③④⑤⑥⑦⑧⑨⑩、，,;；\s]+$/.test(String(o).trim()));
+if (comboOpts.length < 2) return null;
+const parts = stem.split(/([①②③④⑤⑥⑦⑧⑨⑩])/);
+const items = [];
+for (let i = 1; i < parts.length; i += 2) {
+let text = String(parts[i + 1] || '');
+text = text.replace(/【[^】]*】/g, ' ');
+// 条目后若跟整句问法（。之后还有问句），只取第一句
+const cut = text.search(/[。]\s*(以下|下列|其中|正确|错误)/);
+if (cut > 0) text = text.slice(0, cut);
+text = text.replace(/^[\s：:、,，；;]+/, '').replace(/[\s。；;、,，]+$/, '').trim();
+if (text) items.push({ mark: parts[i], num: COACH_CIRCLED.indexOf(parts[i]) + 1, text: text});
+}
+if (items.length < 3) return null;
+const sets = q.o.map((o) => {
+const ms = String(o).match(/[①②③④⑤⑥⑦⑧⑨⑩]/g) || [];
+return ms.map((m) => COACH_CIRCLED.indexOf(m) + 1);
+});
+if (!sets[q.a] ||!sets[q.a].length) return null;
+const have = new Set(items.map((x) => x.num));
+const allNums = Array.from(new Set(sets.flat())).sort((a, b) => a - b);
+for (const n of allNums) {
+if (!have.has(n)) items.push({ mark: COACH_CIRCLED[n - 1], num: n, text: '（题干未给出' + COACH_CIRCLED[n - 1] + '原文）', missing: true });
+}
+items.sort((a, b) => a.num - b.num);
+const sequence = sets.some((set) => new Set(set).size !== set.length);
+return { items: items, sets: sets, correctSet: sets[q.a], sequence: sequence };
+}
+function coachComboCriterion(stem, items) {
+const s = String(stem || '');
+const negative = /不包括|不属于|不正确|错误的是|不是/.test(s);
+const avgLen = items.reduce((a, x) => a + x.text.length, 0) / Math.max(1, items.length);
+if (/项目管理计划组件|计划组件/.test(s)) return { kind: 'category', label: '项目管理计划组件', negative: negative,
+standard: '判定标准是类别归属，不是“会不会用到”：计划组件是开工前约定好的规矩（子计划）和尺子（基准）；执行中更新的台账是项目文件，判断之后才产生的单子是输出——后两类哪怕这个过程天天用，也不算计划组件。'};
+if (/项目文件/.test(s) &&!/项目管理计划/.test(s)) return { kind: 'category', label: '项目文件', negative: negative,
+standard: '判定标准是类别归属：项目文件是执行中不断更新的台账；开工前定的规矩和尺子是计划组件，判断之后才产生的单子是输出。'};
+if (/输入/.test(s) &&!/输出/.test(s)) return { kind: 'io', label: '输入', negative: negative,
+standard: '判定标准是流向：输入是干活前拿着的东西（规矩、尺子、台账、原始记录）；干完判断后才产生的叫输出，干活的手法叫工具与技术。'};
+if (/输出/.test(s) &&!/输入/.test(s)) return { kind: 'io', label: '输出', negative: negative,
+standard: '判定标准是流向：输出是这个过程判断/干活之后才产生的东西；拿着去干活的规矩、尺子、台账是输入，手边的方法是工具与技术。'};
+if (/工具与技术|工具和技术|使用的工具|工具包括|技术包括/.test(s)) return { kind: 'io', label: '工具与技术', negative: negative,
+standard: '判定标准是类别归属：工具与技术是干活的手法；规矩、尺子、台账是输入或文件，做出来的东西是输出。'};
+if (avgLen > 14 || /说法|描述|正确的是|正确的有/.test(s)) return { kind: 'statement', label: '说法成立', negative: negative,
+standard: '这是组合判断题：逐条判断每句话成立不成立，再拼组合。不要先看选项，先把每条的真假定下来。'};
+return { kind: 'category', label: '属于题干所问类别', negative: negative,
+standard: '判定标准是类别归属，不是“沾不沾边”：逐条问它是什么时候产生、起什么作用，再决定选不选。'};
+}
+function coachEvidence(expl, itemText) {
+const e = String(expl || '');
+if (!e ||!itemText) return '';
+const key = itemText.replace(/[\s，。；、：:（）()]/g, '').slice(0, 8);
+if (key.length < 4) return '';
+const sentences = e.split(/[。\n；]/).map((x) => x.trim()).filter(Boolean);
+const hit = sentences.find((x) => x.replace(/[\s，。；、：:（）()]/g, '').indexOf(key) >= 0 && x.length <= 160);
+return hit || '';
+}
+function coachSequenceExplainData(q, picked, combo) {
+const L = 'ABCDEFGH';
+const order = combo.sets[q.a];
+const nameOf = (n) => { const it = combo.items.find((x) => x.num === n); return it ? it.mark + it.text : String(n); };
+const items = order.map((n, idx) => {
+const it = combo.items.find((x) => x.num === n) || { mark: COACH_CIRCLED[n - 1], text: '' };
+return { mark: it.mark, num: n, text: it.text, verdict: true, badge: '第' + (idx + 1) + '步', known: false,
+cat: '流程顺序', role: '', why: '正确流程的第' + (idx + 1) + '步。顺序题先想因果：谁必须在谁之前发生、谁的结果是谁的输入，再拼序列，不要拿选项互猜。细节依据看下方原解析。' };
+});
+const options = (q.o || []).map((text, i) => {
+const set = combo.sets[i] || [];
+let note;
+if (i === q.a) note = '对。正确顺序：' + order.map((n) => COACH_CIRCLED[n - 1]).join('→') + '。';
+else {
+let diffAt = set.findIndex((n, idx) => n !== order[idx]);
+if (diffAt < 0) diffAt = Math.min(set.length, order.length);
+note = '从第' + (diffAt + 1) + '步开始和正确流程分叉：这里应是「' + nameOf(order[diffAt]) + '」，你选的顺序这一步是「' + nameOf(set[diffAt]) + '」。回想因果：这一步的输入是谁的输出？';
+}
+return { i: i, text: text, correct: i === q.a, picked: picked === i, note: note };
+});
+return { combo: true, sequence: true, matched: [], main: null, mainLabel: '流程顺序判定', processName: null, causal: null,
+criterion: { kind: 'sequence', label: '流程顺序', negative: false, standard: '' }, negative: false,
+conclusion: '这是流程顺序题，判定标准是因果先后，不是选哪几条。正确顺序是 ' + order.map((n) => COACH_CIRCLED[n - 1]).join('→') + '，即 ' + (L[q.a] || '') + '「' + q.o[q.a] + '」。',
+scene: '把每一步换成你版本发布的动作：拉代码、改、提审、合并——谁的结果是谁的输入，顺序自然就出来了。',
+items: items, options: options, hook: '顺序题先排因果：输入从哪来，输出到哪去。', pair: null, fallback: false };
+}
+function coachComboExplainData(q, picked, combo) {
+if (combo.sequence) return coachSequenceExplainData(q, picked, combo);
+const stem = String(q.q || '');
+const processName = coachProcessInStem(stem);
+const causal = coachCausalData(processName);
+const main = coachConceptByName(processName);
+const crit = coachComboCriterion(stem, combo.items);
+const correctText = (q.o && q.o[q.a]) || '';
+const L = 'ABCDEFGH';
+const items = combo.items.map((it) => {
+const inCorrect = combo.correctSet.indexOf(it.num) >= 0;
+const cls = (crit.kind === 'statement' && it.text.length > 12) ? null : coachClassifyItem(it.text);
+// 因果链里这个条目为什么需要（输入推导优先）
+let chainWhy = '';
+if (causal) {
+const hitIn = (causal.inputs || []).find((x) => it.text.indexOf(x.n.split('/')[0]) >= 0 || x.n.indexOf(it.text) >= 0);
+const hitOut = (causal.outputs || []).find((x) => it.text.indexOf(x.n.split('/')[0]) >= 0 || x.n.indexOf(it.text) >= 0);
+if (hitIn) chainWhy = hitIn.why;
+else if (hitOut) chainWhy = '它是判断之后才产生的，流向：' + hitOut.to;
+}
+let why;
+if (it.missing) {
+why = '题库这道题题干缺了' + it.mark + '的原文，不编造。按正确答案它' + (inCorrect ? '应选' : '不应选') + '，内容依据看下方原解析。';
+} else if (cls) {
+why = cls.role + '。';
+if (chainWhy) why += chainWhy + '。';
+if (crit.kind!== 'statement') {
+why += inCorrect
+? '它属于「' + crit.label + '」，所以选。'
+: '它不属于「' + crit.label + '」' + (processName? '——哪怕「' + processName + '」会用到它，类别不对也不能选': '') + '，所以不选。';
+} else {
+why += inCorrect? '这条说法成立，所以选。': '这条说法不成立，所以不选。';
+}
+} else {
+const ev = coachEvidence(q.e, it.text);
+why = (crit.kind === 'statement' ? '逐条判断说法真假，不贴类别标签。按正确答案它' : '分类词典未收录这一条，不硬编归属。按正确答案它') + (inCorrect? '应选': '不应选') +
+(crit.kind === 'statement'? (inCorrect? '（说法成立）': '（说法不成立）'): '') +
+'，依据看下方原解析' + (ev? '；原解析提到：“' + ev + '”': '') + '。';
+if (chainWhy) why = chainWhy + '。' + why;
+}
+return { mark: it.mark, num: it.num, text: it.text, verdict: inCorrect, known:!!cls,
+cat: cls? cls.cat: (crit.kind === 'statement' ? '说法判定' : '未收录（降级）'), role: cls? cls.role: '', why: why};
+});
+const options = (q.o || []).map((text, i) => {
+const set = combo.sets[i] || [];
+const extra = set.filter((n) => combo.correctSet.indexOf(n) < 0);
+const missing = combo.correctSet.filter((n) => set.indexOf(n) < 0);
+const nameOf = (n) => { const it = items.find((x) => x.num === n); return it? it.mark + it.text: String(n);};
+let note;
+if (i === q.a) note = '对。逐条判定后应选的就是这一组：' + combo.correctSet.map(nameOf).join('、') + '。';
+else {
+const bits = [];
+if (extra.length) bits.push('多选了 ' + extra.map(nameOf).join('、') + '（类别不对或说法不成立，见逐条判定）');
+if (missing.length) bits.push('漏选了 ' + missing.map(nameOf).join('、') + '（它属于「' + crit.label + '」，不能因为不眼熟就排除）');
+note = bits.join('；') + '。组合题的错法就是换错条目——先逐条定真假/类别，再拼组合，不要拿选项互相猜。';
+}
+return { i: i, text: text, correct: i === q.a, picked: picked === i, note: note};
+});
+const mainLabel = processName
+? '「' + processName + '」的' + (crit.label === '项目管理计划组件'? '输入构成（项目管理计划组件）': crit.label)
+: '组合判定（' + crit.label + '）';
+const wrongPicked = picked!= null && picked!== q.a;
+const conclusion = '这题考' + mainLabel + '，不是考某一个条目本身。' + crit.standard +
+' 逐条判定后应选 ' + combo.correctSet.map((n) => COACH_CIRCLED[n - 1]).join('') + '，即 ' + (L[q.a] || '') + '「' + correctText + '」。' +
+(wrongPicked? '你选的组合错在换错了条目，下面逐条看你断在哪一环。': '');
+return {
+combo: true, matched: main? [main.id]: [], main: main, mainLabel: mainLabel,
+processName: processName, causal: causal, criterion: crit, negative: crit.negative,
+conclusion: conclusion,
+scene: causal && causal.scene? causal.scene
+: (main? main.scene: '把题干换成你的项目：签到活动、策划口头加需求、抽奖界面验收、版本上线——先想每条东西在你项目里是什么时候产生、起什么作用，再分类。'),
+items: items, options: options,
+hook: causal? causal.hook: '先分筐再选组合：规矩和尺子是计划组件，台账是项目文件，单子是输出，手法是工具。',
+pair: main && main.pair? COACH_PAIR_BY_ID.get(main.pair): null,
+fallback: false
+};
+}
+
 /* ---------- 分层陪练解析（结构化，供测试；HTML 在下方） ---------- */
 function coachExplainData(q, picked) {
+  const combo = coachParseCombo(q);
+  if (combo) return coachComboExplainData(q, picked, combo);
   const matched = coachMatchConcepts(q, 3);
   const main = matched[0] || null;
   const correctText = (q.o && q.o[q.a]) || '';
@@ -178,6 +434,7 @@ function coachExplainData(q, picked) {
 
 function coachExplainHTML(q, picked) {
   const d = coachExplainData(q, picked);
+  if (d.combo) return coachComboExplainHTML(q, picked, d);
   const L = (typeof LETTERS !== 'undefined') ? LETTERS : 'ABCDEFGH';
   const e = (typeof esc === 'function') ? esc : function (s) { return String(s == null ? '' : s); };
   const opts = d.options.map((o) =>
@@ -194,6 +451,36 @@ function coachExplainHTML(q, picked) {
     '<div class="coach-layer"><b>③ 选项辨析</b><ul class="coach-opts">' + opts + '</ul></div>' +
     '<div class="coach-layer"><b>④ 记忆钩子</b><p class="coach-hook">' + e(d.hook) + '</p></div>' +
     (d.pair ? '<div class="coach-layer"><b>⑤ 易混概念对</b><p>' + e(d.pair.t) + ' —— ' + e(d.pair.hook) + '</p></div>' : '') +
+    (variantBtn ? '<div class="coach-actions">' + variantBtn + '<span class="coach-note">答错的概念已进 1/3/7 天复测队列</span></div>' : '') +
+    '<div class="coach-layer coach-origin"><b>原解析</b><p>' + e(q.e || '本题暂无解析。') + '</p></div>' +
+    '</div>';
+}
+
+
+function coachComboExplainHTML(q, picked, d) {
+  const L = (typeof LETTERS !== 'undefined') ? LETTERS : 'ABCDEFGH';
+  const e = (typeof esc === 'function') ? esc : function (s) { return String(s == null ? '' : s); };
+  const items = d.items.map((it) =>
+    '<li class="coach-item' + (it.verdict ? ' ok' : ' no') + '">' +
+    '<span class="coach-verdict">' + e(it.badge || (it.verdict ? '✓ 选' : '✗ 不选')) + '</span>' +
+    '<b>' + e(it.mark) + e(it.text) + '</b>' +
+    '<span class="coach-cat">' + e(it.cat) + '</span>' +
+    '<div>' + e(it.why) + '</div></li>').join('');
+  const opts = d.options.map((o) =>
+    '<li class="coach-opt' + (o.correct ? ' ok' : '') + (o.picked && !o.correct ? ' bad' : '') + '">' +
+    '<b>' + (L[o.i] || (o.i + 1)) + '.</b> ' + e(o.text) + (o.picked ? ' <span class="coach-tag">你的选择</span>' : '') +
+    '<div>' + e(o.note) + '</div></li>').join('');
+  const variantBtn = d.pair
+    ? '<button class="btn btn-paper btn-sm" data-act="coach-variant" data-id="' + d.pair.id + '">变体复测 · ' + e(d.pair.t) + '</button>'
+    : '';
+  return '<div class="explain-box coach-box">' +
+    '<span class="ex-label">陪练解析 · 组合题逐条判定</span>' +
+    '<div class="coach-layer"><b>① 一句话结论</b><p>' + e(d.conclusion) + '</p></div>' +
+    (d.processName ? coachCausalHTML(d.processName, false) : '') +
+    '<div class="coach-layer"><b>② 放到你的项目里</b><p>' + e(d.scene) + '</p></div>' +
+    '<div class="coach-layer"><b>③ 逐条判定</b><ul class="coach-items">' + items + '</ul></div>' +
+    '<div class="coach-layer"><b>④ 选项组合差在哪</b><ul class="coach-opts">' + opts + '</ul></div>' +
+    '<div class="coach-layer"><b>⑤ 记忆钩子</b><p class="coach-hook">' + e(d.hook) + '</p></div>' +
     (variantBtn ? '<div class="coach-actions">' + variantBtn + '<span class="coach-note">答错的概念已进 1/3/7 天复测队列</span></div>' : '') +
     '<div class="coach-layer coach-origin"><b>原解析</b><p>' + e(q.e || '本题暂无解析。') + '</p></div>' +
     '</div>';
@@ -327,6 +614,21 @@ function coachFinish() {
   render(); scrollTop();
 }
 
+
+/* 答错回指因果链断点：不是只报结论，指出哪一环没想通 */
+function coachBreakpointHTML(ui2) {
+  const ids = ui2.kind === 'pair' && ui2.pair ? ui2.pair.cs : [ui2.items[ui2.idx].conceptId];
+  for (const id of ids) {
+    const c = COACH_BY_ID.get(id);
+    const hit = c ? coachCausalForConcept(c) : null;
+    if (hit) {
+      return '<p class="coach-teach"><b>回看因果链断点（' + esc(hit.name) + '）：</b>' + esc(hit.data.category) +
+        ' 钩子：' + esc(hit.data.hook) + '</p>';
+    }
+  }
+  return '';
+}
+
 function coachHTML() {
   if (!coachUI) { coachStartContinue(); if (!coachUI) return ''; }
   const ui2 = coachUI;
@@ -347,9 +649,16 @@ function coachHTML() {
   if (ui2.phase === 'teach') {
     let teach = '';
     if (ui2.kind === 'pair' && ui2.pair) {
+      const causalProcs = ui2.pair.cs.map((id) => COACH_BY_ID.get(id)).filter(Boolean)
+        .map((c) => coachCausalForConcept(c)).filter(Boolean);
+      const causalHTML = causalProcs.length && causalProcs.length <= 2
+        ? causalProcs.map((x) => coachCausalHTML(x.name, false)).join('')
+        : causalProcs.map((x) => coachCausalHTML(x.name, true)).join('');
       teach = '<div class="coach-layer"><b>先看场景</b><p>' + esc(ui2.pair.scene) + '</p></div>' +
         ui2.pair.teach.map((t) => '<p class="coach-teach">' + esc(t) + '</p>').join('') +
-        '<div class="coach-layer"><b>记忆钩子</b><p class="coach-hook">' + esc(ui2.pair.hook) + '</p></div>';
+        causalHTML +
+        '<div class="coach-layer"><b>记忆钩子</b><p class="coach-hook">' + esc(ui2.pair.hook) + '</p></div>' +
+        '<p class="coach-teach">为什么是这样先讲清了，下面判断题只是验一下你能不能自己推出来。</p>';
     } else {
       const c = COACH_BY_ID.get(item.conceptId);
       teach = '<div class="coach-layer"><b>复测前先回想：' + esc(c ? c.n : '') + '</b><p>' + esc(item.teach || '') + '</p></div>' +
@@ -376,6 +685,7 @@ function coachHTML() {
     const isLast = ui2.idx >= ui2.items.length - 1 || (ui2.kind === 'pair' && ui2.idx === 0 && correct);
     foot = '<div class="explain-box coach-box"><span class="ex-label">' + (correct ? '答对了' : '错得值，这正是考试的坑') + '</span>' +
       '<p class="coach-teach">' + esc(item.why || '') + '</p>' +
+      (!correct ? coachBreakpointHTML(ui2) : '') +
       (!correct && ui2.kind === 'pair' && ui2.idx === 0 ? '<p class="coach-teach">记住区别，马上用一道变体题验一下——换个场景你还能判断出来，才算焊住。</p>' : '') +
       '</div><div class="coach-actions"><button class="btn btn-primary btn-lg" data-act="coach-next">' +
       (isLast ? '完成这一小块' : (!correct && ui2.kind === 'pair' && ui2.idx === 0 ? '来一道变体题' : '下一题')) + ' ' + icon('arrowRight') + '</button></div>';
@@ -386,5 +696,5 @@ function coachHTML() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { COACH, coachAddDays, coachSchedule, coachMatchConcepts, coachConceptForOption, coachExplainData };
+  module.exports = { COACH, coachAddDays, coachSchedule, coachMatchConcepts, coachConceptForOption, coachExplainData, coachParseCombo, coachClassifyItem, coachCausalData, coachCausalForConcept, coachProcessInStem };
 }
