@@ -1,6 +1,6 @@
-# 《高项远征》交付说明（v0.10 · 2026-12-23）
+# 《高项远征》交付说明（v0.11 · 2026-12-24）
 
-- 构建摘要：`sha256:73d9ba5d16edd82a19e83ca0b49048dba718782631232ce8092173b994fc17d4`
+- 构建摘要：`sha256:243e928e6cf0b8e1b9bc8baf97ed6809f42f06503bf2ce97adaa8d70e344b586`
 - 项目目录：`/Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game`
 - 入口：`game/index.html`（纯静态、零依赖，数据都在 `game/data/`）
 
@@ -8,7 +8,7 @@
 
 | 方式 | 地址 / 文件 | 说明 |
 | --- | --- | --- |
-| 官方临时预览 | http://127.0.0.1:53176/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
+| 官方临时预览 | http://127.0.0.1:50043/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
 | 线上（GitHub Pages） | https://yansixiao.github.io/ruankaoyuanzheng/ | 公开仓库，push main 后由 GitHub Actions 自动部署；本版本需 push 后生效 |
 | 本机侍服 | http://127.0.0.1:31924/game/index.html | `ga serve`，本机可访问，依赖进程存活 |
 | 直接打开 | `file:///Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game/game/index.html` | 双击 `game/index.html` 即可，离线可玩，进度存本机浏览器 localStorage |
@@ -17,7 +17,7 @@
 首次打开即进入首页，无欢迎页、无强制引导。顶栏/底部导航：**首页 · 修炼 · 演武 · 试炼 · 书院**。
 
 - **首页**：**今日带学卡片（零基础 4 小步）**、每日一题（Game-Anything 状态机接口）、演武堂 7 张快捷卡、错题本/收藏夹入口、26 章章节地图、连续远征。
-- **修炼**：总览（掌握/已答/正确率/错题/首领）、章节掌握、错题本、收藏夹、成就 12 项、练习记录；看题解、重练错题/收藏、收藏切换。
+- **修炼**：总览（掌握/已答/正确率/错题/首领）、章节掌握、错题本、收藏夹、成就 12 项、练习记录；看题解、重练错题/收藏、收藏切换；**v0.11 错题本/收藏夹按章节筛选**（带数量的章节 chip，筛选后「随机重练」只练本章；该章答对清空后自动回到「全部」）。
 - **试炼**：每日一练（10 题 10 分钟，答对 6 题通过）、限时刷题（20 题 30 分钟，即时解析）、**全真模考（75 题 150 分钟，45 分通过；训练口径，非官方试卷）**、随堂小测（20 题 30 分钟，考试模式：交卷后看解析/答题卡/标记/暂离自动保存）、25 首领名录（10 题 3 心 8 血）、考试记录。
 - **书院**：慧眼符/护心镜/还魂丹（铜钱购买）、音效/动效开关、存档导出/导入、重置进度、题库来源。
 - **演武**（本轮新增）：**考程、计算演武、案例擂台、论文工坊、知识锦囊、十大管理图谱** 六个标签，下方详述。
@@ -49,6 +49,7 @@
 10. **知识锦囊补全（v0.8）**：`know-a.js` 补 `2.1.1 计算机软硬件`（了解级，资料 P45，3 要点）；`know-c.js` 补 `17.6 监督干系人参与`（掌握级，资料 P279，8 要点/1 口诀/4 易错，含 ITO、干系人参与度评估矩阵、输出要点）；`know-d.js` 补 `22.3.2 数字化转型内容`六项（组织数字文化、数字人才队伍、数字化绩效评价、业务模式创新、数字化产品和服务、数字化营销，资料 P335，6 要点/1 口诀/3 易错）。合计 123 个考点 / 868 条要点 / 65 条口诀 / 341 条易错，第 2/17/22 章补齐。
 11. **知识锦囊搜索（v0.9）**：`dojo.js` 的 `knowUI` 增加 `query`，`knowText(sec)` 拼接标题/章节/摘要/要点/口诀/易错做小写匹配，`knowTabHTML()` 渲染 `#know-search`、搜索/清空按钮与计数 `.know-searchinfo`、无结果空态；`app.js` click switch 加 `know-search`/`know-clear`；`style.css` 加 `.know-searchrow`/`.know-searchinfo`；`dojo-test.cjs` 增至 37 项、`online-guide-check.cjs` 增至 21 项覆盖搜索筛选与清空。
 12. **知识锦囊 → 练本章 5 题（v0.10）**：`dojo.js` 的 `knowDetailHTML()` 在 `我读懂了` 前加 `data-act="know-practice" data-cid="…"` 按钮（`guideTargetChapterId(sec)` 定位章节）；`util.js` MODE_LABEL 增 `knowpractice:'随堂练习'`；`app.js` 新增 `startKnowPractice(cid)`（章节随机 5 题，replay.type=`knowpractice`）、click switch 接 `know-practice`、`retrySession()` 支持 `knowpractice`；`views.js` summaryHTML 增 knowpractice 分支（掌握/再看一遍）；`know-test.cjs` 增至 42 项，`online-guide-check.cjs` 增至 23 项。
+13. **错题本/收藏夹按章节筛选（v0.11）**：`views.js` 的 `questionListHTML()` 从当前错题/收藏题里汇总章节并渲染 `.q-filter-row`（`全部 N` + 各章 `第 X 章 n`，≥2 章才显示）；筛选状态存 `ui.qFilter`，筛选后列表/计数/「加载更多」按筛选结果计算，按钮文案变「重练本章 n 题」并带 `data-cid`；`app.js` 的 `startWrongPractice(cid)` / `startFavPractice(cid)` 只抽该章题目、标题带章节、`replay.cid` 保留章节，`retrySession()` 透传；`q-filter` 点击在 `render()` 后保持滚动位置；切 tab 清空筛选；`style.css` 加 `.q-filter-row/.qf-chip`（移动端 chip 高 40px）；`tools/filter-test.cjs` 新增 34 项断言，`online-guide-check.cjs` 增至 29 项。
 9. **零基础带学（v0.7 新增，按“完全零基础也要能照着过”来做）**：首页新增「今日带学」卡片，4 小步进度按天重置（`save.guide`）：① 读一个考点（自动推荐下一个未读知识锦囊，详情页点「我读懂了」）② 做 5 道题（所读章节随机 5 题）③ 把错题弄懂（错题本重练≤5 题；无错题直接过关）④ 答每日一题（首页 GA 每日一题）。做题页新增「不会，直接看解析」按钮（`data-act="answer-giveup"`），点后按错入错题本并显示正确答案、解析与「已看解析」标记；带学结算页有「继续今天的带学」按钮。涉及 `guide.js` 及 `app.js`/`views.js`/`core.js`/`dojo.js`/`style.css` 的接线。
 
 ## 四、数据来源与已知限制（请务必读）
@@ -66,14 +67,15 @@
 ## 五、验证与未验证项
 
 **已执行并通过：**
+- `tools/filter-test.cjs`：**34/34 PASS**、console/page errors 为空（file:// 直开；造数据 4 错题 / 25 收藏跨 3 章：chip 数量与计数、筛选后列表、按章重练只出本章题、答对移出错题后自动回到全部、收藏 25 题分页筛选 20/23 与加载更多 23、重练返回保留筛选、移动端 390×844 无溢出且 chip 高 40px）。
 - `tools/e2e-full.cjs`：**65/65 PASS**、console/page errors 为空（Chrome 无头，1280×800 桌面 + 390×844 移动；覆盖首页/GA API/每日一题/章节闯关/首领/结算/错题/收藏/成就/记录/试炼/全真模考/限时刷题/小测/暂离恢复/商店三道具/慧眼符/护心镜/导入导出/重置/音效与动效开关/移动端/file:// 直接打开）。
 - `tools/dojo-test.cjs`：**37/37 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖考程 3 科/10 时间线/8 步骤、计算输入校验与进度、案例揭示与自评、论文 18 选题/模板/保存/刷新持久化/自检、锦囊 123 节/详情/上一下一、**知识锦囊搜索：搜索框存在、搜“挣值”匹配≥2 且<123 并显示匹配数、无结果空态、清空恢复 123**、六个标签在移动端无横向溢出）。
 - `tools/know-test.cjs`：**42/42 PASS**、0 报错（file:// 直开；校验 123 节/868 要点/65 口诀/341 易错/25 章、三张新卡 2.1.1 / 17.6 / 22.3.2 的标题·要点数·口诀·易错·资料页码·关键内容渲染、**v0.10 练本章 5 题：按钮存在且指向第 2 章、进入 5 题 quiz（第2章 · 5 题快速练 / 随堂练习 / 1 / 5）、全对结算 100%、返回演武堂**、移动端无横向溢出与按钮 44px 高）。
 - `tools/guide-test.cjs`：**36/36 PASS**、0 报错（file:// 直开；首页带学卡→4 步全流程：读考点→点「我读懂了」→5 题带学（含「不会，直接看解析」）→错题重练→每日一题→4/4 完成；刷新持久化；改旧日期自动重置；移动端 390×844 无横向溢出、按钮≥44px）。
 - `tools/itto-test.cjs`：**78/78 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖 10 域 49 过程与子项数据校验、238 条定义全覆盖校验（所有唯一条目都有定义）、因果解释数据 49 过程/667 条 why/49 段 logic 校验、环形图 10 节点、领域流程链、三列 ITTO、主条目/子项（焦点小组、需求文件、项目章程、数据分析、矩阵型、干系人分析）关联弹窗及定义显示、**过程详情“为什么”逻辑块、每个条目 why 行、干系人分析弹窗里 2 个关联过程各自的 why 行**、弹窗内过程跳转（定义范围、实施采购）、搜索 风险登记册/识别风险、已看进度与刷新持久化、移动端 why/定义块与无横向溢出）。
 - 官方子集 `ga verify --only launch,render,input`：**PASS**（loads, API complete, no errors / drawn and alive on supported platforms / pointer on "opt-0", state changed; all 5 actions clickable）；报告 `qa/subsets/launch-render-input/verification.json`，截图 `qa/shots/opening-1280x800-zh-CN.png`、`opening-390x844-zh-CN.png`。
-- 当前构建摘要与预览/侍服一致：`sha256:73d9ba5d…17d4`（serve 31924、preview 53176 都已重启为新快照）。
-- `tools/online-guide-check.cjs`：**23/23 PASS**（含 v0.9 搜索筛选/清空与 v0.10 练本章 5 题断言：按钮存在、进 quiz 且第 2 章 5 题；本地 serve 与 GitHub Pages 线上各跑一遍，consoleErrors []、badHttp []）。
+- 当前构建摘要与预览/侍服一致：`sha256:243e928e…b586`（serve 31924、preview 50043 都已重启为新快照）。
+- `tools/online-guide-check.cjs`：**29/29 PASS**（含 v0.9 搜索筛选/清空、v0.10 练本章 5 题、**v0.11 错题本/收藏夹按章筛选与清空**断言；本地 serve、官方预览与 GitHub Pages 线上各跑一遍，consoleErrors []、badHttp []）。
 
 **未完成 / 未验证（如实披露）：**
 - **完整 `ga verify` 未通过、也未在最新构建上重跑**：更早的完整运行在 i18n、feel、a11y、onboarding、readability、copy、firstlook、ux、notext、anim、art、world、outcome、difficulty、coverage、groundTruth、env、mastery 等套件失败，controls/audio 未跑，原因是这些套件面向固定视口、零滚动的游戏（要求单屏无滚动、全文字号≥18px、随机玩家胜率≤5% 且胜利至少 20 步、需 headless 规则内核与训练环境契约等），与长页面刷题应用不匹配；本轮没有修这些项，只做了 launch/render/input 子集验证与自测。`qa/verification.json` 与 `qa/subsets/…/verification.json` 请以最新文件为准。
@@ -101,6 +103,7 @@ node tools/know-test.cjs
 node tools/guide-test.cjs
 node tools/itto-test.cjs
 node tools/itto-detail-check.cjs
+node tools/filter-test.cjs
 # 官方子集验证
 GA_CHROMIUM_CHANNEL=chrome XDG_STATE_HOME="$PWD/.state" PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" \
   node node_modules/game-anything/harness/cli/ga.mjs verify ruankao-gaoxiang-game --only launch,render,input

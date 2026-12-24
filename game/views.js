@@ -216,14 +216,28 @@ function questionListHTML(kind) {
     ? Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id)).sort((a, b) => ((save.wrong[b] && save.wrong[b].last) || 0) - ((save.wrong[a] && save.wrong[a].last) || 0))
     : Object.keys(save.fav).map(Number).filter((id) => QUESTION_BY_ID.has(id)).sort((a, b) => (Number(save.fav[b]) || 0) - (Number(save.fav[a]) || 0));
   const limit = ui.limits[kind] || 20;
-  const shown = ids.slice(0, limit);
   const title = isWrong ? '错题本' : '收藏夹';
-  const sub = isWrong ? ('共 ' + ids.length + ' 题 · 答对后自动移出 · 按最近答错排序') : ('共 ' + ids.length + ' 题 · 点星标可取消收藏');
+  const baseSub = isWrong ? ('共 ' + ids.length + ' 题 · 答对后自动移出 · 按最近答错排序') : ('共 ' + ids.length + ' 题 · 点星标可取消收藏');
   if (!ids.length) {
-    return '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + sub + '</div></div></div>' +
+    return '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + baseSub + '</div></div></div>' +
       '<div class="panel empty-state"><div class="big">' + icon(isWrong ? 'book' : 'star') + '</div><div>' + (isWrong ? '错题本还是空的。去闯关或模考，答错的题会自动收进来。' : '收藏夹还是空的。做每日一题或刷题时点星标，把易混的题钉在这里。') + '</div>' +
       '<div style="margin-top:14px"><button class="btn btn-primary" data-act="go" data-view="home">' + icon('book') + ' 去首页热身</button></div></div>';
   }
+  const counts = {};
+  ids.forEach((id) => { const cid = QUESTION_BY_ID.get(id).c; counts[cid] = (counts[cid] || 0) + 1; });
+  const chapters = Object.keys(counts).map(Number).filter((cid) => CH_BY_ID.has(cid)).sort((a, b) => (CH_BY_ID.get(a).n || 0) - (CH_BY_ID.get(b).n || 0));
+  let active = ui.qFilter ? String(ui.qFilter) : '';
+  if (active && !chapters.some((cid) => String(cid) === active)) active = '';
+  const filtered = active ? ids.filter((id) => String(QUESTION_BY_ID.get(id).c) === active) : ids;
+  const shown = filtered.slice(0, limit);
+  const activeCh = active ? CH_BY_ID.get(Number(active)) : null;
+  const sub = baseSub + (activeCh ? ' · 当前只看 ' + chapterLabel(activeCh) : '');
+  const filterRow = chapters.length >= 2
+    ? '<div class="q-filter-row"><span class="qf-label">按章节筛选</span>' +
+      '<button class="qf-chip ' + (active ? '' : 'active') + '" data-act="q-filter" data-cid="">全部 <b>' + ids.length + '</b></button>' +
+      chapters.map((cid) => '<button class="qf-chip ' + (active === String(cid) ? 'active' : '') + '" data-act="q-filter" data-cid="' + cid + '">' + esc(chapterLabel(CH_BY_ID.get(cid))) + ' <b>' + counts[cid] + '</b></button>').join('') +
+      '</div>'
+    : '';
   const items = shown.map((id) => {
     const q = QUESTION_BY_ID.get(id);
     const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项', glyph: '?' };
@@ -240,9 +254,9 @@ function questionListHTML(kind) {
     '</div>';
   }).join('');
   return '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + sub + '</div></div>' +
-    '<button class="btn btn-primary btn-sm" data-act="practice-' + kind + '">' + icon('refresh') + ' 随机重练 ' + Math.min(20, ids.length) + ' 题</button></div>' +
-    '<div class="list">' + items + '</div>' +
-    (ids.length > limit ? '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more" data-kind="' + kind + '">加载更多（' + limit + ' / ' + ids.length + '）</button></div>' : '');
+    '<button class="btn btn-primary btn-sm" data-act="practice-' + kind + '"' + (active ? ' data-cid="' + active + '"' : '') + '>' + icon('refresh') + ' ' + (active ? '重练本章 ' : '随机重练 ') + Math.min(20, filtered.length) + ' 题</button></div>' +
+    filterRow + '<div class="list">' + items + '</div>' +
+    (filtered.length > limit ? '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more" data-kind="' + kind + '">加载更多（' + Math.min(limit, filtered.length) + ' / ' + filtered.length + '）</button></div>' : '');
 }
 
 function achHTML() {

@@ -497,7 +497,7 @@ function setupDust() {
 /* ================= 应用级状态（视图、存档、会话） ================= */
 let save = defaultSave();
 let view = 'home';
-let ui = { origin: 'home', practiceTab: 'mastery', limits: { wrong: 20, fav: 20 }, modal: null };
+let ui = { origin: 'home', practiceTab: 'mastery', limits: { wrong: 20, fav: 20 }, modal: null, qFilter: '' };
 let session = null;
 let exam = null;
 let examResult = null;

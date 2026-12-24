@@ -1,0 +1,35 @@
+PASS seed wrong 4 / fav 25
+PASS wrong list shows 4 items
+PASS wrong filter chips = 全部 + 3章
+PASS wrong default filter is 全部
+PASS wrong sub says 共 4 题
+PASS chapter 2 filter leaves 1 item
+PASS filtered sub shows 当前只看第2章
+PASS practice button says 重练本章 1 题
+PASS practice button carries chapter id
+PASS filtered item is chapter 2
+PASS chapter wrong practice title
+PASS chapter wrong practice has only 1 question
+PASS wrong practice summary shown
+PASS after correct answer wrong list = 3
+PASS filter auto-resets when chapter empties
+PASS filter chips now 全部 + 2章
+PASS fav shows 20 of 25 items
+PASS fav load-more says 20 / 25
+PASS fav filter chips = 全部 + 2章
+PASS fav sub says 共 25 题
+PASS fav chapter 3 filter = 2 items
+PASS fav chapter 3 has no load more
+PASS fav practice button = 重练本章 2 题
+PASS fav chapter 1 filter = 20 shown
+PASS fav chapter 1 load-more says 20 / 23
+PASS fav chapter 1 after load more = 23
+PASS fav chapter 1 load-more hidden after all shown
+PASS chapter fav practice title
+PASS chapter fav practice has 20 questions
+PASS back to fav keeps chapter 1 filter
+PASS mobile wrong filter chips visible
+PASS mobile no horizontal overflow
+PASS mobile chip tap height >= 40
+PASS no console/page errors
+34/34 PASS errors=0

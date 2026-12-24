@@ -121,25 +121,27 @@ function startChapterWrong(cid) {
   });
 }
 
-function startWrongPractice() {
-  const pool = Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id)).map((id) => QUESTION_BY_ID.get(id));
-  if (!pool.length) { toast('错题本还是空的', 'info', 'book'); return false; }
+function startWrongPractice(cid) {
+  const ch = cid ? CH_BY_ID.get(Number(cid)) : null;
+  const pool = Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id) && (!ch || QUESTION_BY_ID.get(id).c === ch.id)).map((id) => QUESTION_BY_ID.get(id));
+  if (!pool.length) { toast(ch ? ('本章错题本还是空的：' + chapterLabel(ch)) : '错题本还是空的', 'info', 'book'); return false; }
   return startSession({
     mode: 'wrong',
-    title: '错题本 · 随机重练',
+    title: ch ? ('错题本 · ' + chapterLabel(ch) + ' · 重练') : '错题本 · 随机重练',
     qs: shuffle(pool).slice(0, 20),
-    replay: { type: 'wrong' }
+    replay: { type: 'wrong', cid: ch ? ch.id : null }
   });
 }
 
-function startFavPractice() {
-  const pool = Object.keys(save.fav).map(Number).filter((id) => QUESTION_BY_ID.has(id)).map((id) => QUESTION_BY_ID.get(id));
-  if (!pool.length) { toast('收藏夹还是空的', 'info', 'star'); return false; }
+function startFavPractice(cid) {
+  const ch = cid ? CH_BY_ID.get(Number(cid)) : null;
+  const pool = Object.keys(save.fav).map(Number).filter((id) => QUESTION_BY_ID.has(id) && (!ch || QUESTION_BY_ID.get(id).c === ch.id)).map((id) => QUESTION_BY_ID.get(id));
+  if (!pool.length) { toast(ch ? ('本章收藏夹还是空的：' + chapterLabel(ch)) : '收藏夹还是空的', 'info', 'star'); return false; }
   return startSession({
     mode: 'fav',
-    title: '收藏夹 · 随机重练',
+    title: ch ? ('收藏夹 · ' + chapterLabel(ch) + ' · 重练') : '收藏夹 · 随机重练',
     qs: shuffle(pool).slice(0, 20),
-    replay: { type: 'fav' }
+    replay: { type: 'fav', cid: ch ? ch.id : null }
   });
 }
 
@@ -425,8 +427,8 @@ function retrySession() {
   else if (r.type === 'boss') ok = startBoss(cid);
   else if (r.type === 'all') ok = startAll(cid);
   else if (r.type === 'chapterWrong') ok = startChapterWrong(cid);
-  else if (r.type === 'wrong') ok = startWrongPractice();
-  else if (r.type === 'fav') ok = startFavPractice();
+  else if (r.type === 'wrong') ok = startWrongPractice(r.cid);
+  else if (r.type === 'fav') ok = startFavPractice(r.cid);
   else if (r.type === 'dailytrial') ok = startDailyTrial();
   else if (r.type === 'quicktrial') ok = startQuickTrial();
   else if (r.type === 'guide') { ui.origin = 'guide'; guideStartQuiz(); ok = !!session; }
@@ -937,10 +939,19 @@ document.addEventListener('click', function (e) {
     case 'start-boss': startBoss(el.dataset.id); break;
     case 'start-all': startAll(el.dataset.id); break;
     case 'start-chapter-wrong': startChapterWrong(el.dataset.id); break;
-    case 'practice-wrong': startWrongPractice(); break;
-    case 'practice-fav': startFavPractice(); break;
+    case 'practice-wrong': startWrongPractice(el.dataset.cid || null); break;
+    case 'practice-fav': startFavPractice(el.dataset.cid || null); break;
+    case 'q-filter': {
+      ui.qFilter = el.dataset.cid || '';
+      ui.limits = { wrong: 20, fav: 20 };
+      const keepY = window.scrollY || 0;
+      render();
+      window.scrollTo({ top: keepY, behavior: 'instant' });
+      break;
+    }
     case 'practice-tab':
       ui.practiceTab = el.dataset.tab === 'wrong' || el.dataset.tab === 'fav' || el.dataset.tab === 'ach' || el.dataset.tab === 'history' ? el.dataset.tab : 'mastery';
+      ui.qFilter = '';
       render();
       scrollTop();
       break;
