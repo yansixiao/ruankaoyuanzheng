@@ -56,6 +56,7 @@ function recordAnswer(q, picked, correct, opts) {
     save.wrong[q.id] = { n: ((old && old.n) || 0) + 1, last: Date.now() };
   }
   save.progress[q.id] = p;
+  if (typeof coachRecordAnswer === 'function') coachRecordAnswer(q, correct);
   save.stats.attempts = (save.stats.attempts || 0) + 1;
   save.stats.bestCombo = Math.max(save.stats.bestCombo || 0, correct ? combo + 1 : 0);
 

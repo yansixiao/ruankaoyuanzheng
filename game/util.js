@@ -32,7 +32,7 @@ const NAV_IDS = NAVS.map((n) => n.id);
 const MODE_LABEL = {
   chapter: '章节闯关', boss: '首领战', all: '全章刷题', chapterWrong: '错题重练',
   wrong: '错题本', fav: '收藏练习', dailytrial: '每日一练', quicktrial: '限时刷题',
-  daily: '每日一题', exam: '考试', guide: '带学闯关', guidewrong: '错题重练', knowpractice: '随堂练习'
+  daily: '每日一题', exam: '考试', guide: '带学闯关', guidewrong: '错题重练', knowpractice: '随堂练习', coachreview: '间隔复测'
 };
 
 const ITEMS = {
@@ -193,7 +193,8 @@ function defaultSave() {
     settings: { sound: true, motion: true },
     history: [],
     dojo: { calc: {}, cases: {}, thesis: { topic: 'integration', outline: { topic: 'integration', text: '', t: 0 }, checks: {} }, itto: { seen: {} } },
-    guide: { date: '', steps: {}, knowRead: {} }
+    guide: { date: '', steps: {}, knowRead: {} },
+    coach: { seeded: false, concepts: {}, pairsDone: {} }
   };
 }
 
@@ -311,6 +312,7 @@ function normalizeSave(raw) {
   out.dojo = deepMerge(defaultSave().dojo, merged.dojo && typeof merged.dojo === 'object' ? merged.dojo : {});
   if (!out.dojo || typeof out.dojo !== 'object') out.dojo = defaultSave().dojo;
   out.guide = deepMerge(defaultSave().guide, merged.guide && typeof merged.guide === 'object' ? merged.guide : {});
+  out.coach = deepMerge(defaultSave().coach, merged.coach && typeof merged.coach === 'object' ? merged.coach : {});
   out.v = 2;
   return out;
 }
