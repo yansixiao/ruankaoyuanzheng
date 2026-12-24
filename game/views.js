@@ -162,6 +162,7 @@ function homeHTML() {
     '<button class="panel mini-card" data-act="go" data-view="practice" data-tab="fav"><span class="mini-icon">' + icon('star') + '</span><span><b>收藏夹 · ' + st.fav + ' 题</b><small>把易混的知识点钉在这里</small></span><span class="mini-go">去看看 ' + icon('chevronRight') + '</span></button>' +
   '</div>';
   const dojo = '<div class="section-head" style="margin-top:24px"><div><div class="section-title">演武堂</div><div class="section-sub">考程 · 计算 · 案例 · 论文 · 锦囊：把知识练成能上考场的手艺</div></div></div>' +
+    (typeof dojoHomeHintHTML === 'function' ? dojoHomeHintHTML() : '') +
     '<div class="home-quick dojo-quick">' +
     '<button class="panel mini-card" data-act="go" data-view="dojo" data-tab="journey"><span class="mini-icon">' + icon('calendar') + '</span><span><b>考程 · 报名到领证</b><small>官方三科规则、完整时间线与流程</small></span><span class="mini-go">看清楚 ' + icon('chevronRight') + '</span></button>' +
     '<button class="panel mini-card" data-act="go" data-view="dojo" data-tab="calc"><span class="mini-icon">' + icon('layers') + '</span><span><b>计算演武场</b><small>公式 + 步骤 + 可检查答案的计算题</small></span><span class="mini-go">去演算 ' + icon('chevronRight') + '</span></button>' +
@@ -897,6 +898,7 @@ function render() {
   const bn = document.getElementById('bottom-nav');
   if (bn) bn.innerHTML = bottomNavHTML();
   renderModal();
+  if (view === 'dojo' && typeof dojoAfterRender === 'function') dojoAfterRender();
   if (view === 'quiz' && session && session.deadline) {
     try { tick(); } catch (e) { /* noop */ }
   }

@@ -753,8 +753,11 @@ function go(v, tab) {
     toast('考试进度已保存，可在试炼场继续', 'info', 'clock');
   }
   session = null;
+  if (typeof dojoCaptureScroll === 'function') dojoCaptureScroll();
+  if (view === 'dojo' && typeof dojoSavePos === 'function') dojoSavePos();
   if (v === 'dojo') {
-    if (tab) dojoSetTab(tab, true); else dojoReset();
+    // 进演武堂默认回到上次停留；指定页签则恢复该模块停留，不再清零翻页找
+    dojoEnter(tab || null);
   } else if (v === 'practice' && tab) {
     ui.practiceTab = tab;
   }
@@ -762,8 +765,14 @@ function go(v, tab) {
   view = v;
   ui.modal = null;
   closeModal();
+  if (save.uiPos) {
+    save.uiPos.view = v;
+    save.uiPos.practiceTab = ui.practiceTab;
+    save.uiPos.updatedAt = Date.now();
+    persist();
+  }
   render();
-  scrollTop();
+  if (v !== 'dojo') scrollTop();
 }
 
 function buyItem(id) {
@@ -816,7 +825,8 @@ function doImport() {
   session = null;
   view = 'home';
   ui.origin = 'home';
-  ui.practiceTab = 'mastery';
+  ui.practiceTab = (save.uiPos && save.uiPos.practiceTab) || 'mastery';
+  if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
   ui.modal = null;
   applyMotion();
   gaReset(undefined, { silent: true });
@@ -837,6 +847,7 @@ function resetAllProgress() {
   ui.practiceTab = 'mastery';
   ui.modal = null;
   ui.limits = { wrong: 20, fav: 20 };
+  if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
   applyMotion();
   gaReset(undefined, { silent: true });
   render();
@@ -899,6 +910,12 @@ document.addEventListener('click', function (e) {
     case 'answer-giveup': answerQuiz(-1, true); break;
     case 'summary-guide': { session = null; ui.modal = null; closeModal(); ui.origin = 'guide'; view = 'guide'; render(); scrollTop(); break; }
     case 'dojo-tab': dojoTabClick(el.dataset.tab); break;
+    case 'dojo-list': dojoList(el.dataset.tab); break;
+    case 'dojo-resume': go('dojo'); break;
+    case 'dojo-fresh': dojoFresh(); break;
+    case 'know-filter': knowFilter(el.dataset.filter); break;
+    case 'know-answer': knowAnswer(Number(el.dataset.idx)); break;
+    case 'know-quiz-again': knowQuizAgain(); break;
     case 'know-open': knowOpen(el.dataset.id); break;
     case 'know-nav': knowNav(el.dataset.id); break;
     case 'know-search': knowSearch(); break;
@@ -958,6 +975,7 @@ document.addEventListener('click', function (e) {
     case 'practice-tab':
       ui.practiceTab = el.dataset.tab === 'wrong' || el.dataset.tab === 'fav' || el.dataset.tab === 'ach' || el.dataset.tab === 'history' ? el.dataset.tab : 'mastery';
       ui.qFilter = '';
+      if (save.uiPos) { save.uiPos.view = 'practice'; save.uiPos.practiceTab = ui.practiceTab; persist(); }
       render();
       scrollTop();
       break;
@@ -1087,6 +1105,7 @@ document.addEventListener('keydown', function (e) {
 
 window.addEventListener('beforeunload', function () {
   try { if (exam && view === 'exam') saveExam(); } catch (e) { /* noop */ }
+  try { if (typeof dojoCaptureScroll === 'function') dojoCaptureScroll(); if (typeof dojoSavePos === 'function' && view === 'dojo') dojoSavePos(); } catch (e) { /* noop */ }
 });
 
 document.addEventListener('visibilitychange', function () {
@@ -1110,6 +1129,17 @@ function init() {
 
   exam = hydrateExam(save.exam && save.exam.active);
   examResult = save.exam.lastResult || null;
+  // 续学：刷新/重开回到上次主页签与演武堂停留（进行中的考试优先）
+  if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
+  if (save.uiPos) {
+    ui.practiceTab = save.uiPos.practiceTab || 'mastery';
+    const rv = save.uiPos.view;
+    if (['home', 'practice', 'dojo', 'trials', 'academy', 'guide'].indexOf(rv) >= 0) {
+      view = rv;
+      ui.origin = rv === 'guide' ? 'home' : rv;
+      if (rv === 'dojo' && typeof dojoEnter === 'function') dojoEnter(null);
+    }
+  }
   if (save.exam && save.exam.active) {
     view = 'trials';
     ui.origin = 'trials';

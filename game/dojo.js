@@ -14,7 +14,9 @@ let calcUI = { topicId: null, idx: 0, revealed: false, result: '', input: '' };
 let caseUI = { chapterId: null, idx: 0, revealed: false, draft: '' };
 let thesisDraft = null;
 let thesisTopicId = 'integration';
-let knowUI = { sectionId: null, query: '' };
+let knowUI = { sectionId: null, query: '', filter: 'all', quiz: null, resumed: false };
+let _dojoPendingScroll = null; // {y, anchor} 渲染后恢复滚动并高亮
+let _dojoScrollTimer = null;
 let ittoUI = { areaId: 'integration', pid: 'integration-charter', query: '' };
 let _ittoIdx = null;
 
@@ -81,6 +83,7 @@ function dojoEnsureSave() {
   if (!save.dojo.thesis || typeof save.dojo.thesis !== 'object') save.dojo.thesis = {};
   if (!save.dojo.itto || typeof save.dojo.itto !== 'object') save.dojo.itto = { seen: {} };
   if (!save.dojo.itto.seen || typeof save.dojo.itto.seen !== 'object') save.dojo.itto.seen = {};
+  if (!save.dojo.knowCoach || typeof save.dojo.knowCoach !== 'object') save.dojo.knowCoach = {};
   return save.dojo;
 }
 function calcData() {
@@ -112,19 +115,222 @@ function knowData() {
   return out;
 }
 
-function dojoSetTab(tab, silent) {
-  if (tab && !DOJO_TABS.some((t) => t.id === tab)) tab = 'journey';
-  dojoTab = tab || 'journey';
+/* ================= 续学定位：进出不丢位置，不用翻页找 =================
+ * 位置存 save.uiPos.dojo（util.normalizeUiPos 清洗，老存档自动补默认）。
+ * 切页签不再清掉各模块状态；离开/滚动/输入时落盘；回来直达并高亮。 */
+function dojoPos() {
+  if (!save.uiPos || typeof save.uiPos !== 'object') save.uiPos = defaultSave().uiPos;
+  if (!save.uiPos.dojo || typeof save.uiPos.dojo !== 'object') save.uiPos.dojo = defaultSave().uiPos.dojo;
+  return save.uiPos.dojo;
+}
+function dojoTabLabel(tab) {
+  const t = DOJO_TABS.filter((x) => x.id === tab)[0];
+  return t ? t.label : '考程';
+}
+/* 当前停留的一行人话标签，如「知识锦囊 · 第9章 项目范围管理 · 确认范围与控制范围」 */
+function dojoResumeLabel() {
+  const pos = dojoPos();
+  if (pos.label) return pos.label;
+  return dojoComputeLabel(pos.tab);
+}
+function dojoComputeLabel(tab) {
+  tab = tab || dojoTab;
+  const pos = dojoPos();
+  try {
+    if (tab === 'know') {
+      const sec = knowSectionById(knowUI.sectionId || pos.know.sectionId);
+      if (sec) return '知识锦囊 · ' + (sec.group || '') + ' · ' + sec.title;
+      return '知识锦囊 · 考点目录' + (knowUI.query ? '（搜「' + knowUI.query + '」）' : '');
+    }
+    if (tab === 'calc') {
+      const t = calcTopicById(calcUI.topicId || pos.calc.topicId);
+      if (t) return '计算演武 · ' + t.title + ' · 第 ' + ((calcUI.topicId ? calcUI.idx : pos.calc.idx) + 1) + ' 题';
+      return '计算演武 · 专题列表';
+    }
+    if (tab === 'case') {
+      const ch = caseChapterById(caseUI.chapterId || pos.case.chapterId);
+      if (ch) return '案例擂台 · ' + ch.title + ' · 第 ' + ((caseUI.chapterId ? caseUI.idx : pos.case.idx) + 1) + ' 题';
+      return '案例擂台 · 章节列表';
+    }
+    if (tab === 'thesis') {
+      const t = THESIS_TOPICS.filter((x) => x.id === thesisTopicId)[0];
+      return '论文工坊' + (t ? ' · ' + t.name : '');
+    }
+    if (tab === 'itto') {
+      const idx = ittoIndex();
+      const proc = idx.procById[ittoUI.pid || pos.itto.pid];
+      const area = idx.areaById[ittoUI.areaId || pos.itto.areaId];
+      return '十大管理图谱' + (area ? ' · ' + area.name : '') + (proc ? ' · ' + proc.name : '');
+    }
+  } catch (e) { /* 数据未就绪时退回页签名 */ }
+  return dojoTabLabel(tab);
+}
+function dojoHasResume() {
+  const pos = dojoPos();
+  return !!(pos.updatedAt || pos.label || pos.know.sectionId || pos.calc.topicId || pos.case.chapterId || pos.tab !== 'journey');
+}
+/* 把当前内存状态写进存档位置（滚动单独节流写） */
+function dojoSavePos() {
+  try {
+    const pos = dojoPos();
+    pos.tab = dojoTab;
+    pos.calc = { topicId: calcUI.topicId || null, idx: calcUI.idx || 0, input: calcUI.input || '', revealed: !!calcUI.revealed, scrollY: pos.calc.scrollY || 0 };
+    pos.case = { chapterId: caseUI.chapterId || null, idx: caseUI.idx || 0, draft: caseUI.draft || '', revealed: !!caseUI.revealed, scrollY: pos.case.scrollY || 0 };
+    pos.thesis = { topicId: thesisTopicId || 'integration', draft: thesisDraft, scrollY: pos.thesis.scrollY || 0 };
+    pos.know = {
+      sectionId: knowUI.sectionId || null, query: knowUI.query || '', filter: knowUI.filter || 'all',
+      scrollY: pos.know.scrollY || 0,
+      quiz: knowUI.quiz ? {
+        source: knowUI.quiz.source, pairId: knowUI.quiz.pairId || null, conceptId: knowUI.quiz.conceptId || null,
+        qid: (typeof knowUI.quiz.qid === 'number' ? knowUI.quiz.qid : null),
+        qIndex: knowUI.quiz.qIndex || 0, picked: knowUI.quiz.picked
+      } : null
+    };
+    pos.itto = { areaId: ittoUI.areaId, pid: ittoUI.pid, query: ittoUI.query || '', scrollY: pos.itto.scrollY || 0 };
+    pos.label = dojoComputeLabel(dojoTab);
+    save.uiPos.updatedAt = Date.now();
+    if (typeof persist === 'function') persist();
+  } catch (e) { /* 位置保存失败不影响学习 */ }
+}
+function dojoCaptureScroll() {
+  try {
+    if (typeof view !== 'undefined' && view !== 'dojo') return;
+    const pos = dojoPos();
+    const y = Math.max(0, Math.floor((typeof window !== 'undefined' && window.scrollY) || 0));
+    pos.scrollY = y;
+    if (pos[dojoTab] && typeof pos[dojoTab] === 'object') pos[dojoTab].scrollY = y;
+    if (typeof persist === 'function') persist();
+  } catch (e) { /* noop */ }
+}
+/* 从存档恢复各模块 UI 状态（不渲染）。tab 可指定只恢复到某页签。 */
+function dojoRestoreUI(tab) {
+  const pos = dojoPos();
+  dojoTab = DOJO_TABS.some((t) => t.id === (tab || pos.tab)) ? (tab || pos.tab) : 'journey';
+  calcUI = { topicId: pos.calc.topicId || null, idx: pos.calc.idx || 0, revealed: !!pos.calc.revealed, result: pos.calc.revealed ? 'seen' : '', input: pos.calc.input || '' };
+  if (calcUI.topicId && !calcTopicById(calcUI.topicId)) { calcUI.topicId = null; calcUI.idx = 0; }
+  caseUI = { chapterId: pos.case.chapterId || null, idx: pos.case.idx || 0, revealed: !!pos.case.revealed, draft: pos.case.draft || '' };
+  if (caseUI.chapterId && !caseChapterById(caseUI.chapterId)) { caseUI.chapterId = null; caseUI.idx = 0; }
+  knowUI = {
+    sectionId: pos.know.sectionId || null, query: pos.know.query || '',
+    filter: pos.know.filter || 'all', quiz: pos.know.quiz || null, resumed: false
+  };
+  if (knowUI.sectionId && !knowSectionById(knowUI.sectionId)) { knowUI.sectionId = null; knowUI.quiz = null; }
+  ittoUI = { areaId: pos.itto.areaId || 'integration', pid: pos.itto.pid || 'integration-charter', query: pos.itto.query || '' };
+  thesisTopicId = THESIS_TOPICS.some((t) => t.id === pos.thesis.topicId) ? pos.thesis.topicId : 'integration';
+  thesisDraft = (typeof pos.thesis.draft === 'string') ? pos.thesis.draft : null;
+  return dojoTab;
+}
+function dojoQueueScroll(y, anchor) {
+  _dojoPendingScroll = { y: Math.max(0, Number(y) || 0), anchor: anchor || null };
+}
+/* render() 后调用：恢复滚动 + 高亮“上次学到这里”锚点 */
+function dojoAfterRender() {
+  if (!_dojoPendingScroll) return;
+  const pending = _dojoPendingScroll;
+  _dojoPendingScroll = null;
+  const apply = function () {
+    try {
+      let el = null;
+      if (pending.anchor && typeof document !== 'undefined') {
+        el = document.querySelector('[data-resume-anchor="' + pending.anchor + '"]');
+      }
+      if (el) {
+        el.classList.add('resume-flash');
+        if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        setTimeout(function () { try { el.classList.remove('resume-flash'); } catch (e) { /* noop */ } }, 2600);
+      } else if (pending.y > 0 && typeof window !== 'undefined' && window.scrollTo) {
+        window.scrollTo({ top: pending.y, behavior: 'instant' });
+      }
+    } catch (e) { /* noop */ }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply); else apply();
+}
+function dojoAnchorFor(tab) {
+  const pos = dojoPos();
+  if (tab === 'know' && knowUI.sectionId) return 'know-' + knowUI.sectionId;
+  if (tab === 'calc' && calcUI.topicId) return 'calc-detail';
+  if (tab === 'case' && caseUI.chapterId) return 'case-detail';
+  if (tab === 'itto') return 'itto-area';
+  return null;
+}
+/* 进入演武堂：tab 为空=回到上次位置；指定 tab=进该模块并恢复其停留 */
+function dojoEnter(tab) {
+  dojoRestoreUI(tab || null);
+  knowUI.resumed = true;
+  const pos = dojoPos();
+  const y = (pos[dojoTab] && pos[dojoTab].scrollY) || pos.scrollY || 0;
+  dojoQueueScroll(y, y > 400 ? null : dojoAnchorFor(dojoTab));
+  dojoSavePos();
+}
+function dojoResume() {
+  if (typeof view !== 'undefined') view = 'dojo';
+  dojoEnter(null);
+  render();
+}
+function dojoFresh() {
+  // 从头浏览：清掉停留位置，回到考程页签与各模块列表（学习进度/掌握状态不动）
+  const pos = dojoPos();
+  const fresh = defaultSave().uiPos.dojo;
+  save.uiPos.dojo = fresh;
+  save.uiPos.updatedAt = Date.now();
   calcUI = { topicId: null, idx: 0, revealed: false, result: '', input: '' };
   caseUI = { chapterId: null, idx: 0, revealed: false, draft: '' };
-  knowUI = { sectionId: null, query: '' };
-  if (!silent) { render(); scrollTop(); }
-}
-function dojoReset() {
+  knowUI = { sectionId: null, query: '', filter: 'all', quiz: null, resumed: false };
   ittoUI = { areaId: 'integration', pid: 'integration-charter', query: '' };
-  dojoSetTab('journey', true);
+  thesisDraft = null;
+  dojoTab = 'journey';
+  if (typeof persist === 'function') persist();
+  if (typeof view !== 'undefined') view = 'dojo';
+  render(); scrollTop();
+  if (typeof toast === 'function') toast('已从头浏览，学习进度和掌握状态都还在', 'info', 'refresh');
 }
-function dojoTabClick(tab) { dojoSetTab(tab, false); }
+function dojoSetTab(tab, silent) {
+  if (tab && !DOJO_TABS.some((t) => t.id === tab)) tab = 'journey';
+  dojoCaptureScroll();
+  dojoTab = tab || 'journey';
+  // 切页签保留各模块停留（专题/考点/题号/搜索），不再清零
+  dojoSavePos();
+  if (!silent) {
+    const pos = dojoPos();
+    const y = (pos[dojoTab] && pos[dojoTab].scrollY) || 0;
+    dojoQueueScroll(y, y > 400 ? null : dojoAnchorFor(dojoTab));
+    render();
+  }
+}
+function dojoReset() { dojoRestoreUI(null); }
+function dojoTabClick(tab) {
+  // 点当前页签：若在详情里，先退回该模块列表（保留搜索/筛选）；否则切页签并恢复停留
+  if (tab === dojoTab) {
+    if (tab === 'calc' && calcUI.topicId) { dojoList('calc'); return; }
+    if (tab === 'case' && caseUI.chapterId) { dojoList('case'); return; }
+    if (tab === 'know' && knowUI.sectionId) { dojoList('know'); return; }
+  }
+  dojoSetTab(tab, false);
+}
+function dojoList(tab) {
+  dojoCaptureScroll();
+  if (tab === 'calc') { calcUI.topicId = null; calcUI.idx = 0; calcUI.revealed = false; calcUI.result = ''; }
+  if (tab === 'case') { caseUI.chapterId = null; caseUI.idx = 0; caseUI.revealed = false; }
+  if (tab === 'know') { knowUI.sectionId = null; knowUI.quiz = null; knowUI.resumed = false; }
+  dojoTab = tab;
+  dojoSavePos();
+  const pos = dojoPos();
+  dojoQueueScroll((pos[tab] && pos[tab].scrollY) || 0, null);
+  render();
+}
+function dojoResumeBarHTML() {
+  if (!dojoHasResume()) return '';
+  return '<div class="dojo-resume-bar" data-resume-anchor="dojo-resume">' +
+    '<span class="drb-main">' + icon('target') + '<span>上次学到这里：<b>' + esc(dojoResumeLabel()) + '</b></span></span>' +
+    '<span class="drb-actions"><button class="btn btn-primary btn-sm" data-act="dojo-resume">回到上次位置</button>' +
+    '<button class="btn btn-ghost btn-sm" data-act="dojo-fresh">从头浏览</button></span></div>';
+}
+function dojoHomeHintHTML() {
+  if (!dojoHasResume()) return '';
+  return '<div class="dojo-home-hint"><span>' + icon('target') + ' 演武堂上次：<b>' + esc(dojoResumeLabel()) + '</b></span>' +
+    '<span class="dhh-actions"><button class="btn btn-primary btn-sm" data-act="dojo-resume">直达上次位置 ' + icon('arrowRight') + '</button>' +
+    '<button class="btn btn-ghost btn-sm" data-act="dojo-fresh">从头浏览</button></span></div>';
+}
 
 function starsHTML(n) {
   const k = Math.max(0, Math.min(5, Number(n) || 0));
@@ -146,8 +352,8 @@ function dojoHTML() {
   else if (dojoTab === 'know') body = knowTabHTML();
   else if (dojoTab === 'itto') body = ittoTabHTML();
   else body = journeyTabHTML();
-  return '<div class="section-head"><div><div class="section-title">演武堂</div><div class="section-sub">不止会选：考程心里有数 · 计算一步一步会 · 案例抓住得分点 · 论文搭得起骨架 · 锦囊记得住重点。</div></div></div>' +
-    '<div class="subnav">' + tabs + '</div>' + body;
+  return '<div class="section-head"><div><div class="section-title">演武堂</div><div class="section-sub">不止会选：考程心里有数 · 计算一步一步会 · 案例抓住得分点 · 论文搭得起骨架 · 锦囊记得住重点。离开再回来，会直接回到你上次学到的地方。</div></div></div>' +
+    '<div class="subnav">' + tabs + '</div>' + dojoResumeBarHTML() + body;
 }
 
 /* ================= 考程 ================= */
@@ -162,7 +368,8 @@ function journeyTabHTML() {
     return '<div class="subject-card"><div class="sc-name">' + esc(s.name) + '</div>' + rows + (s.tip ? '<div class="sc-tip">' + esc(s.tip) + '</div>' : '') + '</div>';
   }).join('');
   const timeline = (ex.schedule || []).map((t) => '<div class="tl-item ' + esc(t.tone || '') + '"><span class="tl-dot"></span><span class="tl-date">' + esc(t.date) + '</span><span class="tl-body"><span class="tl-title">' + esc(t.title) + '</span><span class="tl-desc">' + multiLine(t.desc || '') + '</span></span></div>').join('');
-  const steps = (ex.steps || []).map((st, i) => '<details class="step-card" ' + (i < 2 ? 'open' : '') + '><summary><span class="st-num">' + (i + 1) + '</span><b>' + esc(st.title) + '</b>' + icon('chevronRight') + '</summary>' +
+  const savedOpen = dojoPos().journey.openSteps;
+  const steps = (ex.steps || []).map((st, i) => '<details class="step-card" data-step-idx="' + i + '" ' + ((savedOpen ? savedOpen.indexOf(i) >= 0 : i < 2) ? 'open' : '') + '><summary><span class="st-num">' + (i + 1) + '</span><b>' + esc(st.title) + '</b>' + icon('chevronRight') + '</summary>' +
     '<p class="step-desc">' + multiLine(st.desc || '') + '</p>' +
     ((st.tips && st.tips.length) ? '<ul class="step-tips">' + st.tips.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
     '</details>').join('');
@@ -237,11 +444,12 @@ function calcTabHTML() {
       const items = calcItems(t);
       const p = calcProgress(t.id);
       const pct = items.length ? Math.round(p.seen / items.length * 100) : 0;
-      return '<button class="panel dojo-topic" data-act="calc-topic" data-id="' + esc(t.id) + '">' +
+      const isLast = dojoPos().calc.topicId === t.id;
+      return '<button class="panel dojo-topic' + (isLast ? ' is-last' : '') + '" data-act="calc-topic" data-id="' + esc(t.id) + '" data-resume-anchor="calc-' + esc(t.id) + '">' +
         '<span class="dt-icon">' + icon('layers') + '</span>' +
         '<span class="dt-main"><span class="dt-title">' + esc(t.title) + '</span>' +
         '<span class="dt-sub">' + esc(t.essence || '') + '</span>' +
-        '<span class="dt-meta">' + starsHTML(t.star) + '<span class="tag">' + (t.formulas ? t.formulas.length : 0) + ' 条公式</span><span class="tag">' + items.length + ' 道例题/练习</span>' +
+        '<span class="dt-meta">' + (isLast ? '<span class="tag gold">上次学到这里 · 第 ' + ((dojoPos().calc.idx || 0) + 1) + ' 题</span>' : '') + starsHTML(t.star) + '<span class="tag">' + (t.formulas ? t.formulas.length : 0) + ' 条公式</span><span class="tag">' + items.length + ' 道例题/练习</span>' +
         '<span class="dt-prog">' + (p.seen ? '已练 ' + p.seen + '/' + items.length + ' · 做对 ' + p.ok : '未开始') + '</span></span>' +
         '<span class="dt-bar"><i style="width:' + pct + '%"></i></span></span>' +
         '</button>';
@@ -290,18 +498,27 @@ function calcDetailHTML() {
         '<span class="spacer"></span>' +
         (calcUI.idx < total - 1 ?
           '<button class="btn btn-primary" data-act="calc-next">下一题 ' + icon('arrowRight') + '</button>' :
-          '<button class="btn btn-primary" data-act="dojo-tab" data-tab="calc">' + icon('check') + ' 本专题已完成，返回列表</button>') +
+          '<button class="btn btn-primary" data-act="dojo-list" data-tab="calc">' + icon('check') + ' 本专题已完成，返回列表</button>') +
       '</div></div></div>';
   }
-  return '<div class="dojo-crumbs"><button class="btn btn-ghost btn-sm" data-act="dojo-tab" data-tab="calc">' + icon('arrowLeft') + ' 返回专题列表</button><span class="tag gold">' + esc(t.group || '计算') + '</span>' + starsHTML(t.star) + '</div>' +
+  return '<div class="dojo-crumbs" data-resume-anchor="calc-detail"><button class="btn btn-ghost btn-sm" data-act="dojo-list" data-tab="calc">' + icon('arrowLeft') + ' 返回专题列表</button><span class="tag gold">' + esc(t.group || '计算') + '</span>' + starsHTML(t.star) + '</div>' +
     '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(t.title) + '</h2><p class="dojo-essence">' + esc(t.essence || '') + '</p><div class="dojo-prog">已练 ' + p.seen + ' / ' + items.length + ' · 做对 ' + p.ok + '</div></div>' +
+    '<div class="dojo-coach-hint">' + icon('target') + '<span><b>陪练一句：</b>先别套公式，先说清这题在你项目里算什么——排期够不够、成本超没超、挣值偏多少；把题干数字对应到签到活动/版本上线的工时和预算上，再动手算。' + ((t.pitfalls && t.pitfalls[0]) ? '<br/><b>钩子：</b>' + esc(t.pitfalls[0]) : '') + '</span></div>' +
     (formulas ? '<div class="dojo-formulas">' + formulas + '</div>' : '') +
     (pitfalls ? '<div class="dojo-pitfalls"><h4>' + icon('warning') + ' 易错点</h4><ul>' + pitfalls + '</ul></div>' : '') +
     itemHtml;
 }
 function calcOpen(id) {
-  calcUI = { topicId: String(id), idx: 0, revealed: false, result: '', input: '' };
-  render(); scrollTop();
+  const pos = dojoPos();
+  const resume = pos.calc.topicId === String(id);
+  calcUI = {
+    topicId: String(id),
+    idx: resume ? Math.min(pos.calc.idx || 0, Math.max(0, calcItems(calcTopicById(id) || { examples: [], exercises: [] }).length - 1)) : 0,
+    revealed: resume ? !!pos.calc.revealed : false, result: resume && pos.calc.revealed ? 'seen' : '', input: resume ? (pos.calc.input || '') : ''
+  };
+  dojoTab = 'calc'; dojoSavePos();
+  dojoQueueScroll(resume ? (pos.calc.scrollY || 0) : 0, 'calc-detail');
+  render();
 }
 function calcCheck() {
   const t = calcTopicById(calcUI.topicId);
@@ -334,7 +551,7 @@ function calcCheck() {
       award(5, 2);
       toast('答对了：阅历 +5 · 铜钱 +2', 'good', 'check');
     }
-    persist();
+    persist(); dojoSavePos();
     try { sfx('correct'); sparks(window.innerWidth / 2, 180, '#e8c47c'); } catch (e) { /* noop */ }
   } else {
     rec[it.key] = { ok: (prev && prev.ok) || false, seen: true, tries: ((prev && prev.tries) || 0) + 1, at: Date.now() };
@@ -355,7 +572,7 @@ function calcReveal() {
   if (!prev) rec[it.key] = { ok: false, seen: true, tries: 0, at: Date.now() };
   calcUI.revealed = true;
   calcUI.result = 'seen';
-  persist();
+  persist(); dojoSavePos();
   render();
 }
 function calcMove(delta) {
@@ -368,6 +585,7 @@ function calcMove(delta) {
   calcUI.revealed = false;
   calcUI.result = '';
   calcUI.input = '';
+  dojoSavePos();
   render(); scrollTop();
 }
 
@@ -402,11 +620,12 @@ function caseTabHTML() {
     const items = caseItems(c);
     const p = caseChapterProgress(String(c.id));
     const pct = items.length ? Math.round(p.mastered / items.length * 100) : 0;
-    return '<button class="panel dojo-topic" data-act="case-topic" data-id="' + esc(String(c.id)) + '">' +
+    const isLast = dojoPos().case.chapterId === String(c.id);
+    return '<button class="panel dojo-topic' + (isLast ? ' is-last' : '') + '" data-act="case-topic" data-id="' + esc(String(c.id)) + '" data-resume-anchor="case-' + esc(String(c.id)) + '">' +
       '<span class="dt-icon">' + icon('flag') + '</span>' +
       '<span class="dt-main"><span class="dt-title">' + esc(c.title) + '</span>' +
       '<span class="dt-sub">' + esc(c.how || '') + '</span>' +
-      '<span class="dt-meta">' + starsHTML(c.star) + '<span class="tag">' + items.length + ' 道案例</span>' +
+      '<span class="dt-meta">' + (isLast ? '<span class="tag gold">上次学到这里 · 第 ' + ((dojoPos().case.idx || 0) + 1) + ' 题</span>' : '') + starsHTML(c.star) + '<span class="tag">' + items.length + ' 道案例</span>' +
       '<span class="dt-prog">' + (p.seen ? '已练 ' + p.seen + '/' + items.length + ' · 掌握 ' + p.mastered : '未开始') + '</span></span>' +
       '<span class="dt-bar"><i style="width:' + pct + '%"></i></span></span>' +
       '</button>';
@@ -449,17 +668,27 @@ function caseDetailHTML() {
       '<div class="dojo-footbar">' +
         '<button class="btn btn-paper btn-sm" data-act="case-prev"' + (caseUI.idx > 0 ? '' : ' disabled') + '>' + icon('arrowLeft') + ' 上一题</button>' +
         '<span class="spacer"></span>' +
-        (caseUI.idx < total - 1 ? '<button class="btn btn-paper btn-sm" data-act="case-next">跳过 / 下一题 ' + icon('arrowRight') + '</button>' : '<button class="btn btn-paper btn-sm" data-act="dojo-tab" data-tab="case">' + icon('check') + ' 本章练完，返回列表</button>') +
+        (caseUI.idx < total - 1 ? '<button class="btn btn-paper btn-sm" data-act="case-next">跳过 / 下一题 ' + icon('arrowRight') + '</button>' : '<button class="btn btn-paper btn-sm" data-act="dojo-list" data-tab="case">' + icon('check') + ' 本章练完，返回列表</button>') +
       '</div></div></div>';
   }
-  return '<div class="dojo-crumbs"><button class="btn btn-ghost btn-sm" data-act="dojo-tab" data-tab="case">' + icon('arrowLeft') + ' 返回案例列表</button>' + starsHTML(ch.star) + '</div>' +
+  return '<div class="dojo-crumbs" data-resume-anchor="case-detail"><button class="btn btn-ghost btn-sm" data-act="dojo-list" data-tab="case">' + icon('arrowLeft') + ' 返回案例列表</button>' + starsHTML(ch.star) + '</div>' +
     '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(ch.title) + '</h2><p class="dojo-essence">' + esc(ch.how || '') + '</p><div class="dojo-prog">已练 ' + p.seen + ' / ' + total + ' · 掌握 ' + p.mastered + '</div></div>' +
+    '<div class="dojo-coach-hint">' + icon('target') + '<span><b>陪练一句：</b>把案例换成你的版本上线复盘——先找谁拍板、哪条基准（范围/进度/成本）被突破、变更走没走流程，再对照得分点。' + ((ch.frameworks && ch.frameworks[0]) ? '<br/><b>钩子：</b>' + esc(ch.frameworks[0]) : '') + '</span></div>' +
     (fws ? '<div class="dojo-pitfalls"><h4>' + icon('layers') + ' 答题框架</h4><ul>' + fws + '</ul></div>' : '') +
     itemHtml;
 }
 function caseOpen(id) {
-  caseUI = { chapterId: String(id), idx: 0, revealed: false, draft: '' };
-  render(); scrollTop();
+  const pos = dojoPos();
+  const resume = pos.case.chapterId === String(id);
+  const ch = caseChapterById(id);
+  caseUI = {
+    chapterId: String(id),
+    idx: resume ? Math.min(pos.case.idx || 0, Math.max(0, caseItems(ch || {}).length - 1)) : 0,
+    revealed: resume ? !!pos.case.revealed : false, draft: resume ? (pos.case.draft || '') : ''
+  };
+  dojoTab = 'case'; dojoSavePos();
+  dojoQueueScroll(resume ? (pos.case.scrollY || 0) : 0, 'case-detail');
+  render();
 }
 function caseReveal() {
   const ch = caseChapterById(caseUI.chapterId);
@@ -472,8 +701,8 @@ function caseReveal() {
   const rec = caseRecord(String(ch.id));
   if (!rec[it.key]) rec[it.key] = { seen: true, mastered: false, at: Date.now() };
   else rec[it.key].seen = true;
-  persist();
   caseUI.revealed = true;
+  persist(); dojoSavePos();
   render();
 }
 function caseRate(ok) {
@@ -496,10 +725,12 @@ function caseRate(ok) {
     caseUI.idx++;
     caseUI.revealed = false;
     caseUI.draft = '';
+    dojoSavePos();
     render(); scrollTop();
   } else {
     toast('本章案例已练完', 'good', 'flag');
     caseUI = { chapterId: null, idx: 0, revealed: false, draft: '' };
+    dojoSavePos();
     render(); scrollTop();
   }
 }
@@ -512,6 +743,7 @@ function caseMove(delta) {
   caseUI.idx = ni;
   caseUI.revealed = false;
   caseUI.draft = '';
+  dojoSavePos();
   render(); scrollTop();
 }
 
@@ -551,6 +783,7 @@ function thesisTabHTML() {
   const procs = (topic.processes || []).map((x) => '<li>' + esc(x) + '</li>').join('');
   return '<div class="dojo-hero panel"><div class="dh-icon">' + icon('edit') + '</div><div><div class="dh-eyebrow">论文工坊</div><div class="dh-title">先搭骨架，再填血肉</div><div class="dh-text">论文不是作文比赛，而是「项目实践 + 知识域方法 + 量化成效」的证明。这里帮你定结构、选过程、列提纲、做自检；写作素材要换成你自己真实做过的项目。</div>' +
     '<div class="dh-meta"><span class="tag gold">建议预留 45 分钟练提纲</span><span class="tag">正文优先写「怎么做 + 结果」</span><span class="tag">具体字数与时长见「考程」</span></div></div></div>' +
+    '<div class="dojo-coach-hint">' + icon('target') + '<span><b>陪练一句：</b>论文别背模板，把你做过的签到活动/小游戏版本当项目背景：哪次策划口头加需求、哪次验收扯皮、你怎么用「' + esc(topic.name) + '」的方法处理、结果数字是多少——这就是阅卷人想看的实践证据。当前选题上次停在「' + esc(topic.name) + '」，草稿会自动记住。</span></div>' +
     '<div class="dojo-group"><div class="dojo-group-title">论文结构</div><div class="subject-grid">' + struct + '</div></div>' +
     '<div class="dojo-group"><div class="dojo-group-title">选题与过程框架</div><div class="topic-chips">' + chips + '</div>' +
       '<div class="panel thesis-topic-panel"><b>' + esc(topic.name) + '</b><span class="tag" style="margin-left:8px">' + esc(topic.group) + '</span>' + (topic.angle ? '<span class="tag gold" style="margin-left:6px">常考角度：' + esc(topic.angle) + '</span>' : '') +
@@ -569,6 +802,7 @@ function thesisPick(id) {
   const th = thesisSaved();
   th.topic = id;
   persist();
+  dojoSavePos();
   render();
 }
 function thesisFill() {
@@ -586,6 +820,7 @@ function thesisSave() {
   th.outline = { topic: thesisTopicId, text: text, t: Date.now() };
   th.topic = thesisTopicId;
   persist();
+  dojoSavePos();
   render();
   toast('提纲已保存到本机', 'good', 'download');
 }
@@ -612,6 +847,233 @@ function knowText(sec) {
   const pts = (sec.points || []).map((p) => typeof p === 'string' ? p : ((p && p.t ? p.t : '') + ' ' + (p && p.d ? p.d : ''))).join(' ');
   return [sec.title, sec.group, sec.summary, pts, (sec.mnemonics || []).join(' '), (sec.traps || []).join(' ')].join(' ').toLowerCase();
 }
+/* ---------- 知识锦囊陪练化：考点=陪练卡（场景→易混→钩子→立刻判断→复测） ---------- */
+function knowCoachStore() {
+  const d = dojoEnsureSave();
+  if (!d.knowCoach || typeof d.knowCoach !== 'object') d.knowCoach = {};
+  return d.knowCoach;
+}
+function knowChapterNum(sec) {
+  const m = /第\s*(\d+)\s*章/.exec(String((sec && sec.group) || ''));
+  return m ? Number(m[1]) : null;
+}
+function knowPointText(p) {
+  if (!p) return '';
+  return typeof p === 'string' ? p : (((p.t || '') + ' ' + (p.d || '')).trim());
+}
+/* 用概念词典匹配考点：标题权重最高，其次摘要/要点；同章加分。匹配不到返回 null 走降级。 */
+function knowMatchConcept(sec) {
+  if (!sec || typeof COACH === 'undefined' || !COACH.concepts) return null;
+  const title = String(sec.title || '');
+  const body = [sec.summary || ''].concat((sec.points || []).map(knowPointText)).join(' ');
+  const chN = knowChapterNum(sec);
+  let best = null;
+  for (const c of COACH.concepts) {
+    let s = 0;
+    const words = [c.n].concat(c.k || []);
+    for (const w of words) {
+      if (!w || w.length < 2) continue;
+      if (title.indexOf(w) >= 0) s += w === c.n ? 10 : 6;
+      else if (body.indexOf(w) >= 0) s += w === c.n ? 4 : 2;
+    }
+    if (s > 0 && chN != null && c.ch === chN) s += 3;
+    if (s >= 6 && (!best || s > best.s)) best = { c: c, s: s };
+  }
+  return best ? best.c : null;
+}
+/* 陪练卡数据：优先概念词典，匹配不到用考点自身要点结构化降级（不编造新事实） */
+function knowCoachData(sec) {
+  const concept = knowMatchConcept(sec);
+  const pair = concept && concept.pair && typeof COACH_PAIR_BY_ID !== 'undefined' ? COACH_PAIR_BY_ID.get(concept.pair) : null;
+  const pts = sec.points || [];
+  const firstPt = pts.length ? knowPointText(pts[0]) : '';
+  const summary = String(sec.summary || '').trim();
+  const one = concept ? concept.one
+    : (summary ? summary.split(/[。；]/)[0] + '。' : (firstPt ? firstPt.slice(0, 90) : '先看核心考点第一条，抓住这个考点在解决什么问题。'));
+  const scene = concept ? concept.scene
+    : '把「' + sec.title + '」放到你的项目里想一遍：签到活动、策划口头加需求、抽奖界面验收、版本上线——哪一步会碰到它？先想出你项目里对应的那件事，再回头看要点，术语就挂得住了。' +
+      (firstPt ? ' 本考点的落点是：' + firstPt.slice(0, 110) : '');
+  let confuse;
+  if (pair) confuse = '易混对「' + pair.t + '」：' + (concept.diff || pair.hook);
+  else if (concept && concept.diff) confuse = concept.diff;
+  else if (sec.traps && sec.traps.length) confuse = '最容易栽在这里：' + sec.traps[0];
+  else confuse = '和相邻考点最容易混的是问法角度：先看题干问的是定义、作用、流程还是输出，再对号入座，不要看到熟词就选。';
+  let hook = '';
+  if (sec.mnemonics && sec.mnemonics.length) hook = sec.mnemonics[0];
+  else if (concept && concept.hook) hook = concept.hook;
+  else {
+    const titles = pts.map((p) => (p && p.t) ? p.t : '').filter(Boolean).slice(0, 4);
+    hook = titles.length ? '按顺序记：' + titles.join(' → ') : '先抓主语，再问输入输出，最后看谁拍板。';
+  }
+  return { concept: concept, pair: pair, one: one, scene: scene, confuse: confuse, hook: hook, fallback: !concept };
+}
+/* 掌握状态：锦囊自己的记录 + 概念复测队列 + 带学已读，三者合并判断 */
+function knowState(sec) {
+  const entry = knowCoachStore()[String(sec.id)] || null;
+  const concept = knowMatchConcept(sec);
+  const coEntry = concept && typeof save !== 'undefined' && save.coach && save.coach.concepts ? save.coach.concepts[concept.id] : null;
+  const today = typeof coachToday === 'function' ? coachToday() : todayKey();
+  const read = !!(save.guide && save.guide.knowRead && save.guide.knowRead[String(sec.id)]);
+  if ((entry && entry.state === 'mastered') || (coEntry && coEntry.state === 'mastered')) return 'mastered';
+  if ((entry && entry.due && entry.due <= today) || (coEntry && coEntry.due && coEntry.due <= today && coEntry.state !== 'mastered')) return 'review';
+  if (entry || coEntry || read) return 'learning';
+  return 'new';
+}
+function knowStateLabel(st) {
+  return { new: '未学', learning: '学习中', review: '待复测', mastered: '已掌握' }[st] || '未学';
+}
+function knowStateTag(st) {
+  const cls = st === 'mastered' ? 'green' : st === 'review' ? 'red' : st === 'learning' ? 'gold' : '';
+  return '<span class="tag ' + cls + ' know-state">' + knowStateLabel(st) + '</span>';
+}
+function knowFilterSections(sections, filter, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const toks = q.split(/\s+/).filter(Boolean);
+  return sections.filter((sec) => {
+    if (filter && filter !== 'all' && knowState(sec) !== filter) return false;
+    if (!toks.length) return true;
+    const t = knowText(sec);
+    return toks.every((k) => t.indexOf(k) >= 0);
+  });
+}
+/* 立刻判断一题：概念对题优先（变体轮换），其次本章题库确定性抽一题 */
+function knowPickQuiz(sec) {
+  const data = knowCoachData(sec);
+  const entry = knowCoachStore()[String(sec.id)] || {};
+  if (data.pair && data.pair.qs && data.pair.qs.length) {
+    const qi = Math.abs(hashStr(String(sec.id)) + (entry.wrong || 0)) % data.pair.qs.length;
+    const q = data.pair.qs[qi];
+    return { source: 'pair', pairId: data.pair.id, conceptId: data.concept ? data.concept.id : null, qIndex: qi, qid: null, q: q, why: q.why, picked: null };
+  }
+  const cid = (typeof guideTargetChapterId === 'function') ? guideTargetChapterId(sec) : null;
+  let pool = cid && typeof CH_QS !== 'undefined' ? (CH_QS.get(cid) || []) : [];
+  if (!pool.length && typeof QUESTIONS !== 'undefined') {
+    const kw = String(sec.title || '').replace(/^\d+(\.\d+)?\s*/, '').slice(0, 6);
+    pool = QUESTIONS.filter((q) => kw && String(q.q || '').indexOf(kw) >= 0);
+  }
+  if (!pool.length) return null;
+  // 优先与概念匹配的题，其次确定性抽题（同一考点每次进来是同一题，答错后换下一道）
+  let candidates = pool;
+  if (data.concept && typeof coachMatchConcepts === 'function') {
+    const hit = pool.filter((q) => { const m = coachMatchConcepts(q, 1)[0]; return m && m.id === data.concept.id; });
+    if (hit.length) candidates = hit;
+  }
+  const q = candidates[Math.abs(hashStr(String(sec.id)) + (entry.wrong || 0)) % candidates.length];
+  return { source: 'bank', pairId: null, conceptId: data.concept ? data.concept.id : null, qIndex: 0, qid: q.id, q: q, why: null, picked: null };
+}
+function knowQuizRestore(sec) {
+  const saved = knowUI.quiz;
+  if (saved && saved.sectionId === String(sec.id) && saved.q) return saved;
+  const posQuiz = dojoPos().know.quiz;
+  if (posQuiz && knowUI.sectionId === String(sec.id)) {
+    if (posQuiz.source === 'pair' && posQuiz.pairId && typeof COACH_PAIR_BY_ID !== 'undefined') {
+      const pair = COACH_PAIR_BY_ID.get(posQuiz.pairId);
+      if (pair && pair.qs[posQuiz.qIndex]) {
+        return { source: 'pair', pairId: pair.id, conceptId: posQuiz.conceptId, qIndex: posQuiz.qIndex, qid: null, q: pair.qs[posQuiz.qIndex], why: pair.qs[posQuiz.qIndex].why, picked: posQuiz.picked, sectionId: String(sec.id) };
+      }
+    }
+    if (posQuiz.source === 'bank' && posQuiz.qid != null && typeof QUESTION_BY_ID !== 'undefined' && QUESTION_BY_ID.has(posQuiz.qid)) {
+      const q = QUESTION_BY_ID.get(posQuiz.qid);
+      return { source: 'bank', pairId: null, conceptId: posQuiz.conceptId, qIndex: 0, qid: q.id, q: q, why: null, picked: posQuiz.picked, sectionId: String(sec.id) };
+    }
+  }
+  const picked = knowPickQuiz(sec);
+  if (picked) picked.sectionId = String(sec.id);
+  return picked;
+}
+function knowQuizHTML(sec) {
+  const quiz = knowQuizRestore(sec);
+  knowUI.quiz = quiz;
+  if (!quiz) {
+    return '<div class="know-coach-box"><h4>' + icon('target') + ' 立刻判断一题</h4><p class="coach-teach">这个考点暂时没有配套判断题。先读要点和钩子；这类计算型考点去「计算演武」专题里动手算一遍，比看更记得牢。</p></div>';
+  }
+  const q = quiz.q;
+  const answered = quiz.picked != null;
+  const opts = q.o.map((text, i) => {
+    let cls = 'option'; let mark = '';
+    if (answered) {
+      if (i === q.a) { cls += ' correct'; mark = '<span class="opt-mark">' + icon('check') + ' 正确答案</span>'; }
+      else if (i === quiz.picked) { cls += ' wrong'; mark = '<span class="opt-mark" style="color:#9a3026">' + icon('x') + ' 你的选择</span>'; }
+      else cls += ' dim';
+    }
+    return '<button class="' + cls + '" data-act="know-answer" data-idx="' + i + '"' + (answered ? ' disabled' : '') + '><span class="letter">' + (LETTERS[i] || (i + 1)) + '</span><span class="opt-text">' + esc(text) + '</span>' + mark + '</button>';
+  }).join('');
+  let foot = '';
+  if (answered) {
+    const correct = quiz.picked === q.a;
+    const entry = knowCoachStore()[String(sec.id)] || {};
+    foot = '<div class="know-quiz-result ' + (correct ? 'ok' : 'bad') + '"><b>' + (correct ? '答对了' : '错得值，这正是考试的坑') + '</b>' +
+      (quiz.source === 'pair'
+        ? '<p class="coach-teach">' + esc(quiz.why || '') + '</p>'
+        : (typeof coachExplainHTML === 'function' ? coachExplainHTML(q, quiz.picked) : '<p class="coach-teach">' + esc(q.e || '') + '</p>')) +
+      '<p class="coach-note">' + (correct
+        ? '这个考点已记为学习中，到期会用变体题再确认一次。'
+        : '已进 1/3/7 天复测队列' + (entry.due ? '，下次复测 ' + esc(entry.due) : '') + '。记住区别，点「下一个考点」继续，不用回列表翻页。') + '</p>' +
+      '<div class="coach-actions"><button class="btn btn-paper btn-sm" data-act="know-quiz-again">换一道判断题</button></div></div>';
+  }
+  return '<div class="know-coach-box" data-resume-anchor="know-quiz"><h4>' + icon('target') + ' 立刻判断一题' +
+    '<span class="tag" style="margin-left:8px">' + (quiz.source === 'pair' ? '概念对判断题' : '本章真题') + '</span></h4>' +
+    '<div class="qtext know-qtext">' + esc(q.q) + '</div><div class="options">' + opts + '</div>' + foot + '</div>';
+}
+function knowAnswer(idx) {
+  const sec = knowSectionById(knowUI.sectionId);
+  if (!sec) return;
+  const quiz = knowQuizRestore(sec);
+  if (!quiz || quiz.picked != null || idx < 0 || idx >= quiz.q.o.length) return;
+  quiz.picked = idx;
+  knowUI.quiz = quiz;
+  const correct = idx === quiz.q.a;
+  const store = knowCoachStore();
+  const today = typeof coachToday === 'function' ? coachToday() : todayKey();
+  const prev = store[String(sec.id)] || null;
+  store[String(sec.id)] = (typeof coachSchedule === 'function')
+    ? coachSchedule(prev, correct, today)
+    : { state: correct ? 'learning' : 'review', stage: 0, due: correct ? null : today, wrong: correct ? 0 : 1, right: correct ? 1 : 0, last: today };
+  if (correct && (!prev || !prev.due) && store[String(sec.id)].state === 'learning') {
+    // 首次答对也排一次到期确认，避免“看过=学会”的错觉
+    store[String(sec.id)].stage = 1;
+    store[String(sec.id)].due = typeof coachAddDays === 'function' ? coachAddDays(today, 3) : today;
+  }
+  // 复用概念复测队列：概念对题记到概念上；真题走 coachRecordAnswer
+  try {
+    if (quiz.source === 'bank' && typeof coachRecordAnswer === 'function') coachRecordAnswer(quiz.q, correct);
+    else if (quiz.conceptId && typeof COACH_BY_ID !== 'undefined' && COACH_BY_ID.has(quiz.conceptId) && typeof coachEnsure === 'function') {
+      const co = coachEnsure();
+      if (!correct) co.concepts[quiz.conceptId] = coachSchedule(co.concepts[quiz.conceptId], false, today);
+      else if (co.concepts[quiz.conceptId] && co.concepts[quiz.conceptId].due) co.concepts[quiz.conceptId] = coachSchedule(co.concepts[quiz.conceptId], true, today);
+    }
+  } catch (e) { /* 复测记录失败不影响答题 */ }
+  if (typeof sfx === 'function') sfx(correct ? 'correct' : 'wrong');
+  dojoSavePos();
+  persist();
+  render();
+  const el = document.querySelector('[data-resume-anchor="know-quiz"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+function knowQuizAgain() {
+  const sec = knowSectionById(knowUI.sectionId);
+  if (!sec) return;
+  const store = knowCoachStore();
+  const entry = store[String(sec.id)] || { state: 'learning', stage: 0, due: null, wrong: 0, right: 0 };
+  entry.wrong = (entry.wrong || 0) + 1; // 借 wrong 计数轮换题目，不改变掌握状态
+  store[String(sec.id)] = entry;
+  knowUI.quiz = null;
+  dojoPos().know.quiz = null;
+  persist();
+  render();
+  const el = document.querySelector('[data-resume-anchor="know-quiz"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+function knowMarkRead(sec) {
+  if (!sec) return;
+  const store = knowCoachStore();
+  if (!store[String(sec.id)]) {
+    const today = typeof coachToday === 'function' ? coachToday() : todayKey();
+    store[String(sec.id)] = { state: 'learning', stage: 0, due: null, wrong: 0, right: 0, last: today };
+    persist();
+  }
+}
+
 function knowTabHTML() {
   if (knowUI.sectionId) return knowDetailHTML();
   const data = knowData();
@@ -619,8 +1081,10 @@ function knowTabHTML() {
     return '<div class="panel empty-state" style="padding:30px"><div><b>知识锦囊整理中</b></div><div class="muted" style="margin-top:6px">正在从《综合知识》一本通里整理高频考点、记忆口诀与易错点。</div></div>';
   }
   const q = String(knowUI.query || '').trim();
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const matched = toks.length ? data.sections.filter((sec) => { const t = knowText(sec); return toks.every((k) => t.indexOf(k) >= 0); }) : data.sections;
+  const filter = knowUI.filter || 'all';
+  const matched = knowFilterSections(data.sections, filter, q);
+  const counts = { all: data.sections.length, new: 0, learning: 0, review: 0, mastered: 0 };
+  data.sections.forEach((sec) => { counts[knowState(sec)]++; });
   const groups = [];
   const seen = {};
   matched.forEach((sec) => {
@@ -628,23 +1092,31 @@ function knowTabHTML() {
     if (!seen[g]) { seen[g] = { name: g, items: [] }; groups.push(seen[g]); }
     seen[g].items.push(sec);
   });
+  const filterRow = '<div class="know-filterrow">' + [
+    ['all', '全部'], ['new', '未学'], ['learning', '学习中'], ['review', '待复测'], ['mastered', '已掌握']
+  ].map((f) => '<button class="qf-chip ' + (filter === f[0] ? 'active' : '') + '" data-act="know-filter" data-filter="' + f[0] + '">' + f[1] + ' <b>' + counts[f[0]] + '</b></button>').join('') + '</div>';
   const searchRow = '<div class="itto-searchrow know-searchrow">' +
     '<input id="know-search" class="dojo-input" type="search" placeholder="搜考点，如：挣值、风险、合同、WBS" value="' + esc(q) + '" autocomplete="off">' +
     '<button class="btn btn-paper btn-sm" data-act="know-search">搜索</button>' +
     (q ? '<button class="btn btn-ghost btn-sm" data-act="know-clear">清空</button>' : '') +
-    '</div>' +
-    (q ? '<div class="know-searchinfo muted">共 ' + data.sections.length + ' 个考点 · 关键词「' + esc(q) + '」匹配 ' + matched.length + ' 个</div>' : '');
+    '</div>' + filterRow +
+    ((q || filter !== 'all') ? '<div class="know-searchinfo muted">共 ' + data.sections.length + ' 个考点 · 当前显示 ' + matched.length + ' 个' + (q ? ' · 关键词「' + esc(q) + '」' : '') + '（搜索和筛选会被记住，离开再回来还在）</div>' : '');
+  const lastId = dojoPos().know.sectionId;
   const body = groups.length ? groups.map((g) => '<div class="dojo-group"><div class="dojo-group-title">' + esc(g.name) + ' <span class="muted" style="font-weight:400;font-size:12px">' + g.items.length + ' 个考点</span></div><div class="dojo-grid">' +
-    g.items.map((sec) => '<button class="panel dojo-topic" data-act="know-open" data-id="' + esc(String(sec.id)) + '">' +
-      '<span class="dt-icon">' + icon('book') + '</span>' +
-      '<span class="dt-main"><span class="dt-title">' + esc(sec.title) + '</span>' +
-      '<span class="dt-sub">' + esc(sec.summary || '') + '</span>' +
-      '<span class="dt-meta">' + starsHTML(sec.star || 3) + ((sec.mnemonics && sec.mnemonics.length) ? '<span class="tag gold">口诀 ' + sec.mnemonics.length + '</span>' : '') + ((sec.points && sec.points.length) ? '<span class="tag">要点 ' + sec.points.length + '</span>' : '') + '</span></span>' +
-      '</button>').join('') + '</div></div>').join('') :
-    '<div class="panel empty-state" style="padding:30px"><div><b>没有找到匹配的考点</b></div><div class="muted" style="margin-top:6px">换个关键词试试，例如：挣值、风险、合同、WBS。</div></div>';
-  return '<div class="dojo-hero panel"><div class="dh-icon">' + icon('book') + '</div><div><div class="dh-eyebrow">知识锦囊 · 综合知识</div><div class="dh-title">高频考点、记忆口诀、易错点，一页一个</div><div class="dh-text">来自《综合知识》一本通（2027年·野人软考）。先看考情与要点，再记口诀与易错点；配套练习在「章节地图」「试炼场」与计算/案例演武场。</div>' +
+    g.items.map((sec) => {
+      const st = knowState(sec);
+      const isLast = lastId === String(sec.id);
+      return '<button class="panel dojo-topic' + (isLast ? ' is-last' : '') + '" data-act="know-open" data-id="' + esc(String(sec.id)) + '" data-resume-anchor="know-' + esc(String(sec.id)) + '">' +
+        '<span class="dt-icon">' + icon('book') + '</span>' +
+        '<span class="dt-main"><span class="dt-title">' + esc(sec.title) + '</span>' +
+        '<span class="dt-sub">' + esc(sec.summary || '') + '</span>' +
+        '<span class="dt-meta">' + (isLast ? '<span class="tag gold">上次学到这里</span>' : '') + knowStateTag(st) + starsHTML(sec.star || 3) + ((sec.mnemonics && sec.mnemonics.length) ? '<span class="tag gold">口诀 ' + sec.mnemonics.length + '</span>' : '') + ((sec.points && sec.points.length) ? '<span class="tag">要点 ' + sec.points.length + '</span>' : '') + '</span></span>' +
+        '</button>';
+    }).join('') + '</div></div>').join('') :
+    '<div class="panel empty-state" style="padding:30px"><div><b>这个筛选下没有考点</b></div><div class="muted" style="margin-top:6px">换个状态或关键词试试；待复测为空是好事，说明到期错题都清完了。</div></div>';
+  return '<div class="dojo-hero panel"><div class="dh-icon">' + icon('book') + '</div><div><div class="dh-eyebrow">知识锦囊 · 陪练版</div><div class="dh-title">一个考点一张陪练卡：场景、易混、钩子、立刻判断</div><div class="dh-text">不再只是要点清单。点开任意考点：先用一句话说清它解决什么问题，放到你的游戏项目里，再讲和谁最容易混、怎么记，最后立刻做一道判断题——答错进复测队列，答对排到期确认。学完点「下一个考点」连续走，不用回列表翻页。</div>' +
     (data.intro ? '<div class="dh-text" style="margin-top:8px;opacity:.86">' + multiLine(data.intro) + '</div>' : '') +
-    '<div class="dh-meta"><span class="tag gold">' + data.sections.length + ' 个考点</span><span class="tag">' + groups.length + ' 组</span><span class="tag">信息来源：原书 OCR 整理</span></div></div></div>' +
+    '<div class="dh-meta"><span class="tag gold">' + data.sections.length + ' 个考点</span><span class="tag">已掌握 ' + counts.mastered + '</span><span class="tag">待复测 ' + counts.review + '</span><span class="tag">未学 ' + counts.new + '</span></div></div></div>' +
     searchRow + body;
 }
 function knowDetailHTML() {
@@ -654,32 +1126,74 @@ function knowDetailHTML() {
   const idx = data.sections.findIndex((x) => String(x.id) === String(sec.id));
   const prev = idx > 0 ? data.sections[idx - 1] : null;
   const next = idx >= 0 && idx < data.sections.length - 1 ? data.sections[idx + 1] : null;
+  const cd = knowCoachData(sec);
+  const st = knowState(sec);
+  const entry = knowCoachStore()[String(sec.id)] || null;
   const mn = (sec.mnemonics || []).map((m) => '<li>' + multiLine(m) + '</li>').join('');
   const traps = (sec.traps || []).map((m) => '<li>' + multiLine(m) + '</li>').join('');
   const kpCid = (typeof guideTargetChapterId === 'function') ? guideTargetChapterId(sec) : null;
-  return '<div class="dojo-crumbs"><button class="btn btn-ghost btn-sm" data-act="dojo-tab" data-tab="know">' + icon('arrowLeft') + ' 返回锦囊目录</button>' + starsHTML(sec.star || 3) + (sec.sourcePage ? '<span class="muted" style="font-size:12px">资料 P' + esc(sec.sourcePage) + '</span>' : '') + '</div>' +
-    '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(sec.title) + '</h2>' + (sec.summary ? '<p class="dojo-essence">' + multiLine(sec.summary) + '</p>' : '') + '</div>' +
-    (sec.points && sec.points.length ? '<div class="dojo-pitfalls know-box"><h4>' + icon('book') + ' 核心考点</h4>' + knowPointsHTML(sec.points) + '</div>' : '') +
-    (mn ? '<div class="dojo-pitfalls know-box gold"><h4>' + icon('sparkles') + ' 记忆口诀</h4><ul class="know-mn">' + mn + '</ul></div>' : '') +
+  return '<div class="dojo-crumbs" data-resume-anchor="know-' + esc(String(sec.id)) + '"><button class="btn btn-ghost btn-sm" data-act="dojo-list" data-tab="know">' + icon('arrowLeft') + ' 返回锦囊目录</button>' + starsHTML(sec.star || 3) + knowStateTag(st) +
+      (entry && entry.due && st !== 'mastered' ? '<span class="tag">下次复测 ' + esc(entry.due) + '</span>' : '') +
+      (sec.sourcePage ? '<span class="muted" style="font-size:12px">资料 P' + esc(sec.sourcePage) + '</span>' : '') + '</div>' +
+    (knowUI.resumed ? '<div class="dojo-resume-bar in-detail">' + icon('target') + '<span>上次学到这里：<b>' + esc(sec.group || '') + ' · ' + esc(sec.title) + '</b>，接着往下看就行，不用重新翻。</span></div>' : '') +
+    '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(sec.title) + '</h2>' +
+      '<p class="dojo-essence"><b>一句话：</b>' + esc(cd.one) + '</p></div>' +
+    '<div class="know-coach-box"><h4>' + icon('sparkles') + ' 放到你的项目里</h4><p class="coach-teach">' + esc(cd.scene) + '</p></div>' +
+    '<div class="know-coach-box warn"><h4>' + icon('warning') + ' 和谁最容易混</h4><p class="coach-teach">' + esc(cd.confuse) + '</p></div>' +
+    '<div class="know-coach-box gold"><h4>' + icon('book') + ' 记忆钩子</h4><p class="coach-hook">' + esc(cd.hook) + '</p>' +
+      (mn ? '<ul class="know-mn">' + mn + '</ul>' : '') + '</div>' +
+    (sec.points && sec.points.length ? '<div class="dojo-pitfalls know-box"><h4>' + icon('book') + ' 核心考点（原要点）</h4>' + knowPointsHTML(sec.points) + '</div>' : '') +
     (traps ? '<div class="dojo-pitfalls know-box red"><h4>' + icon('warning') + ' 易错提醒</h4><ul>' + traps + '</ul></div>' : '') +
-    '<div class="dojo-footbar">' +
-      '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (prev ? esc(String(prev.id)) : '') + '"' + (prev ? '' : ' disabled') + '>' + icon('arrowLeft') + ' 上一个考点</button>' +
-      '<span class="spacer"></span>' +
+    knowQuizHTML(sec) +
+    '<div class="dojo-footbar know-flowbar">' +
+      '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (prev ? esc(String(prev.id)) : '') + '"' + (prev ? '' : ' disabled') + '>' + icon('arrowLeft') + ' 上一个</button>' +
       (kpCid ? '<button class="btn btn-paper btn-sm" data-act="know-practice" data-cid="' + esc(String(kpCid)) + '">' + icon('target') + ' 练本章 5 题</button>' : '') +
-      '<button class="btn btn-primary btn-sm" data-act="guide-read">' + icon('check') + ' 我读懂了</button>' +
-      '<button class="btn btn-paper btn-sm" data-act="know-nav" data-id="' + (next ? esc(String(next.id)) : '') + '"' + (next ? '' : ' disabled') + '>下一个考点 ' + icon('arrowRight') + '</button>' +
-    '</div>';
+      '<button class="btn btn-paper btn-sm" data-act="guide-read">' + icon('check') + ' 我读懂了</button>' +
+      '<span class="spacer"></span>' +
+      '<button class="btn btn-primary" data-act="know-nav" data-id="' + (next ? esc(String(next.id)) : '') + '"' + (next ? '' : ' disabled') + '>' +
+        (next ? '下一个考点：' + esc(next.title) : '已是最后一个考点') + ' ' + icon('arrowRight') + '</button>' +
+    '</div>' +
+    '<p class="muted" style="font-size:12px;margin-top:8px">第 ' + (idx + 1) + ' / ' + data.sections.length + ' 个考点 · 离开再回来会直接回到这里，判断题和作答状态也会保留。</p>';
 }
-function knowOpen(id) { knowUI = { sectionId: String(id) }; render(); scrollTop(); }
-function knowNav(id) { if (id) { knowUI = { sectionId: String(id) }; render(); scrollTop(); } }
+function knowOpen(id) {
+  const pos = dojoPos();
+  const same = pos.know.sectionId === String(id);
+  knowUI.sectionId = String(id);
+  knowUI.resumed = same;
+  if (!same) knowUI.quiz = null;
+  dojoTab = 'know';
+  dojoSavePos();
+  dojoQueueScroll(same ? (pos.know.scrollY || 0) : 0, 'know-' + String(id));
+  render();
+}
+function knowNav(id) {
+  if (!id) return;
+  knowUI.sectionId = String(id);
+  knowUI.quiz = null;
+  knowUI.resumed = false;
+  dojoPos().know.quiz = null;
+  dojoTab = 'know';
+  dojoSavePos();
+  render(); scrollTop();
+}
 function knowSearch() {
   const el = document.getElementById('know-search');
   knowUI.query = el ? String(el.value || '').trim() : '';
   knowUI.sectionId = null;
+  knowUI.quiz = null;
+  dojoSavePos();
   render();
   if (knowUI.query) { const info = document.querySelector('.know-searchinfo'); if (info && info.scrollIntoView) info.scrollIntoView({ block: 'center' }); }
 }
-function knowClear() { knowUI.query = ''; knowUI.sectionId = null; render(); scrollTop(); }
+function knowClear() { knowUI.query = ''; knowUI.sectionId = null; knowUI.quiz = null; dojoSavePos(); render(); scrollTop(); }
+function knowFilter(f) {
+  if (['all', 'new', 'learning', 'review', 'mastered'].indexOf(f) < 0) f = 'all';
+  knowUI.filter = f;
+  knowUI.sectionId = null;
+  dojoSavePos();
+  render();
+}
+
 
 
 /* ================= 十大管理 ITTO 图谱 ================= */
@@ -876,7 +1390,10 @@ function ittoArea(areaId) {
   const a = idx.areaById[areaId];
   if (!a) return;
   ittoUI.areaId = a.id;
-  if (a.processes[0]) ittoOpen(a.processes[0].id, false);
+  const pos = dojoPos();
+  const savedProc = idx.procById[pos.itto.pid];
+  if (savedProc && savedProc.areaId === a.id) ittoOpen(savedProc.id, false);
+  else if (a.processes[0]) ittoOpen(a.processes[0].id, false);
 }
 function ittoOpen(pid, keepScroll) {
   const idx = ittoIndex();
@@ -887,6 +1404,7 @@ function ittoOpen(pid, keepScroll) {
   ittoUI.areaId = p.areaId;
   ittoUI.pid = pid;
   ui.modal = null;
+  dojoTab = 'itto'; dojoSavePos();
   render();
   if (!keepScroll) ittoScrollArea();
 }
@@ -897,9 +1415,10 @@ function ittoItem(name, role) {
 function ittoSearch() {
   const el = document.getElementById('itto-search');
   ittoUI.query = el ? String(el.value || '').trim() : '';
+  dojoSavePos();
   render();
 }
-function ittoClearSearch() { ittoUI.query = ''; render(); }
+function ittoClearSearch() { ittoUI.query = ''; dojoSavePos(); render(); }
 
 function ittoMapHTML(idx) {
   const areas = idx.areas;
@@ -961,7 +1480,7 @@ function ittoFlowHTML(area, proc) {
   const parts = groups.map((g) =>
     '<div class="itto-flow-group"><span class="ifg-name">' + esc(ittoGroupLabel(g)) + '过程组</span>' +
     area.processes.filter((p) => p.group === g).map((p) =>
-      '<button class="itto-pchip' + (p.id === proc.id ? ' on' : '') + '" data-act="itto-open" data-pid="' + p.id + '">' + esc(p.name) + '</button>').join('') + '</div>');
+      '<button class="itto-pchip' + (p.id === proc.id ? ' on' : '') + (dojoPos().itto.pid === p.id ? ' is-last' : '') + '" data-act="itto-open" data-pid="' + p.id + '">' + esc(p.name) + (dojoPos().itto.pid === p.id ? ' · 上次' : '') + '</button>').join('') + '</div>');
   return '<div class="itto-area-head"><span class="itto-area-glyph" style="background:' + area.color + '">' + esc(area.glyph) + '</span>' +
     '<h3>' + esc(area.name) + '</h3><span class="tag">' + area.processes.length + ' 个过程</span>' +
     '<span class="tag">' + esc(groups.map(ittoGroupLabel).join(' → ')) + '</span></div>' +
@@ -1092,6 +1611,34 @@ function ittoAssocHTML(m) {
     '<button class="btn btn-paper" data-act="close-modal">关闭</button>');
 }
 
+/* 续学捕获：滚动（节流）、输入草稿/搜索词、考程展开状态，离开即落盘 */
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('scroll', function () {
+    if (typeof view === 'undefined' || view !== 'dojo') return;
+    if (_dojoScrollTimer) return;
+    _dojoScrollTimer = setTimeout(function () { _dojoScrollTimer = null; dojoCaptureScroll(); }, 250);
+  }, { passive: true });
+}
+document.addEventListener('input', function (e) {
+  if (typeof view === 'undefined' || view !== 'dojo' || !e.target) return;
+  const id = e.target.id;
+  if (id === 'calc-answer') { calcUI.input = e.target.value; dojoSavePos(); }
+  else if (id === 'case-draft') { caseUI.draft = e.target.value; dojoSavePos(); }
+  else if (id === 'thesis-outline') { thesisDraft = e.target.value; dojoSavePos(); }
+  else if (id === 'know-search') { knowUI.query = String(e.target.value || '').trim(); dojoSavePos(); }
+  else if (id === 'itto-search') { ittoUI.query = String(e.target.value || '').trim(); dojoSavePos(); }
+});
+document.addEventListener('toggle', function (e) {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('step-card')) return;
+  const open = [];
+  document.querySelectorAll('.step-card').forEach(function (card) {
+    if (card.open) open.push(Number(card.dataset.stepIdx || 0));
+  });
+  dojoPos().journey.openSteps = open;
+  dojoSavePos();
+}, true);
+
 document.addEventListener('keydown', function (e) {
   if (!e || e.key !== 'Enter') return;
   if (view !== 'dojo') return;
@@ -1107,3 +1654,11 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    dojoPos, dojoResumeLabel, dojoComputeLabel, dojoHasResume, dojoSavePos, dojoRestoreUI,
+    knowMatchConcept, knowCoachData, knowState, knowFilterSections, knowPickQuiz,
+    knowData, calcData, caseData, DOJO_TABS
+  };
+}
