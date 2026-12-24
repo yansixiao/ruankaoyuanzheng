@@ -1296,3 +1296,44 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .coach-actions .btn { min-height: 46px; }
   .coach-actions .btn-primary { flex: 1; }
 }
+
+/* ===== 演武堂续学 + 知识锦囊陪练化 ===== */
+.dojo-resume-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin:0 0 14px;border-radius:14px;border:1px solid rgba(232,196,124,.45);background:linear-gradient(135deg,rgba(232,196,124,.14),rgba(232,196,124,.05));color:#e9dfc8;font-size:13px;line-height:1.6}
+.dojo-resume-bar svg{width:16px;height:16px;flex-shrink:0;color:var(--gold-2)}
+.dojo-resume-bar .drb-main{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.dojo-resume-bar .drb-actions{display:inline-flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.dojo-resume-bar.in-detail{margin:0 0 12px}
+.dojo-home-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin:0 0 14px;border-radius:14px;border:1px solid rgba(232,196,124,.45);background:rgba(232,196,124,.08);color:#e9dfc8;font-size:13px;line-height:1.6}
+.dojo-home-hint svg{width:16px;height:16px;vertical-align:-3px;color:var(--gold-2)}
+.dojo-home-hint .dhh-actions{display:inline-flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.dojo-topic.is-last{border-color:rgba(232,196,124,.65);box-shadow:0 0 0 1px rgba(232,196,124,.35),0 10px 28px rgba(0,0,0,.25)}
+.itto-pchip.is-last{border-color:rgba(232,196,124,.7)}
+@keyframes resumeFlash{0%{box-shadow:0 0 0 0 rgba(232,196,124,.0)}25%{box-shadow:0 0 0 3px rgba(232,196,124,.85)}100%{box-shadow:0 0 0 0 rgba(232,196,124,0)}}
+.resume-flash{animation:resumeFlash 1.2s ease-in-out 2;border-radius:14px}
+.dojo-coach-hint{display:flex;gap:9px;align-items:flex-start;margin:12px 0;padding:12px 14px;border-radius:13px;border:1px solid rgba(232,196,124,.35);background:rgba(232,196,124,.07);color:#ddd3bd;font-size:13.5px;line-height:1.85;overflow-wrap:anywhere}
+.dojo-coach-hint svg{width:16px;height:16px;flex-shrink:0;margin-top:3px;color:var(--gold-2)}
+.know-filterrow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+.know-state{font-weight:700}
+.know-coach-box{margin:12px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(232,196,124,.3);background:rgba(14,20,40,.55);color:#e6ddcb;overflow-wrap:anywhere}
+.know-coach-box h4{display:flex;align-items:center;gap:7px;color:#f0d29a;font-size:14px;letter-spacing:.04em;margin:0 0 6px;flex-wrap:wrap}
+.know-coach-box h4 svg{width:16px;height:16px;color:var(--gold-2)}
+.know-coach-box.warn{border-color:rgba(220,120,100,.4);background:rgba(120,40,30,.14)}
+.know-coach-box.warn h4{color:#ffc3ba}
+.know-coach-box.gold{background:rgba(232,196,124,.08)}
+.know-coach-box .coach-hook{color:#f0d9b0;font-size:15px}
+.know-coach-box .coach-teach{color:#ddd3bd}
+.know-coach-box .know-mn{margin:8px 0 0 18px;color:#f0d9b0;line-height:1.85;font-size:13.5px}
+.know-qtext{font-size:16px;line-height:1.85;margin:8px 0 14px;color:#f3e9d6;overflow-wrap:anywhere}
+.know-coach-box .options{display:flex;flex-direction:column;gap:9px}
+.know-quiz-result{margin-top:14px;padding:12px 14px;border-radius:12px;line-height:1.8;overflow-wrap:anywhere}
+.know-quiz-result.ok{background:rgba(46,143,98,.14);border:1px solid rgba(46,143,98,.45);color:#cdeeda}
+.know-quiz-result.bad{background:rgba(192,57,43,.13);border:1px solid rgba(220,120,100,.45);color:#f3d9d2}
+.know-quiz-result .explain-box{margin-top:10px}
+.know-flowbar{flex-wrap:wrap;gap:8px}
+.know-flowbar .btn-primary{max-width:100%;white-space:normal;text-align:center}
+@media (max-width:640px){
+  .dojo-resume-bar .drb-actions,.dojo-home-hint .dhh-actions{margin-left:0;width:100%}
+  .dojo-resume-bar .drb-actions .btn,.dojo-home-hint .dhh-actions .btn{flex:1}
+  .know-coach-box{padding:12px}
+  .know-flowbar .btn-primary{width:100%;order:5}
+}

@@ -97,6 +97,7 @@ function guideReadDone() {
   if (!sec) return;
   guideEnsure();
   save.guide.knowRead[String(sec.id)] = Date.now();
+  if (typeof knowMarkRead === 'function') knowMarkRead(sec);
   persist();
   const first = guideComplete('read');
   sfx(first ? 'ach' : 'click');

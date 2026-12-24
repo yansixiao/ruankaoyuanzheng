@@ -192,9 +192,22 @@ function defaultSave() {
     items: { eye: 0, shield: 0, revive: 0 },
     settings: { sound: true, motion: true },
     history: [],
-    dojo: { calc: {}, cases: {}, thesis: { topic: 'integration', outline: { topic: 'integration', text: '', t: 0 }, checks: {} }, itto: { seen: {} } },
+    dojo: { calc: {}, cases: {}, thesis: { topic: 'integration', outline: { topic: 'integration', text: '', t: 0 }, checks: {} }, itto: { seen: {} }, knowCoach: {} },
     guide: { date: '', steps: {}, knowRead: {} },
-    coach: { seeded: false, concepts: {}, pairsDone: {} }
+    coach: { seeded: false, concepts: {}, pairsDone: {} },
+    /* 续学位置：主页签 + 演武堂各模块上次停留（进出不丢，不用翻页找） */
+    uiPos: {
+      view: 'home', practiceTab: 'mastery', updatedAt: 0,
+      dojo: {
+        tab: 'journey', scrollY: 0, label: '',
+        journey: { openSteps: null, scrollY: 0 },
+        calc: { topicId: null, idx: 0, input: '', revealed: false, scrollY: 0 },
+        case: { chapterId: null, idx: 0, draft: '', revealed: false, scrollY: 0 },
+        thesis: { topicId: 'integration', draft: null, scrollY: 0 },
+        know: { sectionId: null, query: '', filter: 'all', scrollY: 0, quiz: null },
+        itto: { areaId: 'integration', pid: 'integration-charter', query: '', scrollY: 0 }
+      }
+    }
   };
 }
 
@@ -214,6 +227,55 @@ function deepMerge(base, extra) {
 
 function num(v, d) { const n = Number(v); return isFinite(n) ? n : (d || 0); }
 function nonNegInt(v) { return Math.max(0, Math.floor(num(v, 0))); }
+
+/* 续学位置清洗：只接受已知枚举与有界字符串/数字，坏数据回落默认，绝不让老存档崩掉 */
+function normalizeUiPos(raw) {
+  const d = defaultSave().uiPos;
+  if (!raw || typeof raw !== 'object') return d;
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max || 80) : '');
+  const idOrNull = (v) => (typeof v === 'string' && v && v.length <= 80 ? v : null);
+  const scroll = (v) => clamp(Math.floor(num(v, 0)), 0, 200000);
+  const views = ['home', 'practice', 'dojo', 'trials', 'academy', 'guide'];
+  const tabs = ['journey', 'calc', 'case', 'thesis', 'know', 'itto'];
+  const ptabs = ['mastery', 'wrong', 'fav', 'ach', 'history'];
+  const filters = ['all', 'new', 'learning', 'review', 'mastered'];
+  const rd = (raw.dojo && typeof raw.dojo === 'object') ? raw.dojo : {};
+  const sub = (k) => (rd[k] && typeof rd[k] === 'object' ? rd[k] : {});
+  const j = sub('journey'), ca = sub('calc'), cs = sub('case'), th = sub('thesis'), kn = sub('know'), it = sub('itto');
+  let quiz = null;
+  if (kn.quiz && typeof kn.quiz === 'object' && (kn.quiz.source === 'pair' || kn.quiz.source === 'bank')) {
+    quiz = {
+      source: kn.quiz.source,
+      pairId: idOrNull(kn.quiz.pairId), conceptId: idOrNull(kn.quiz.conceptId),
+      qid: (typeof kn.quiz.qid === 'number' && isFinite(kn.quiz.qid)) ? kn.quiz.qid : null,
+      qIndex: clamp(nonNegInt(kn.quiz.qIndex), 0, 20),
+      picked: (typeof kn.quiz.picked === 'number' && kn.quiz.picked >= 0 && kn.quiz.picked <= 7) ? Math.floor(kn.quiz.picked) : null
+    };
+  }
+  return {
+    view: views.indexOf(raw.view) >= 0 ? raw.view : 'home',
+    practiceTab: ptabs.indexOf(raw.practiceTab) >= 0 ? raw.practiceTab : 'mastery',
+    updatedAt: num(raw.updatedAt, 0),
+    dojo: {
+      tab: tabs.indexOf(rd.tab) >= 0 ? rd.tab : 'journey',
+      scrollY: scroll(rd.scrollY),
+      label: str(rd.label, 120),
+      journey: {
+        openSteps: Array.isArray(j.openSteps) ? j.openSteps.filter((x) => typeof x === 'number' && x >= 0 && x < 30).slice(0, 30) : null,
+        scrollY: scroll(j.scrollY)
+      },
+      calc: { topicId: idOrNull(ca.topicId), idx: clamp(nonNegInt(ca.idx), 0, 500), input: str(ca.input, 40), revealed: !!ca.revealed, scrollY: scroll(ca.scrollY) },
+      case: { chapterId: idOrNull(cs.chapterId), idx: clamp(nonNegInt(cs.idx), 0, 500), draft: str(cs.draft, 4000), revealed: !!cs.revealed, scrollY: scroll(cs.scrollY) },
+      thesis: { topicId: idOrNull(th.topicId) || 'integration', draft: typeof th.draft === 'string' ? th.draft.slice(0, 20000) : null, scrollY: scroll(th.scrollY) },
+      know: {
+        sectionId: idOrNull(kn.sectionId), query: str(kn.query, 60),
+        filter: filters.indexOf(kn.filter) >= 0 ? kn.filter : 'all',
+        scrollY: scroll(kn.scrollY), quiz: quiz
+      },
+      itto: { areaId: idOrNull(it.areaId) || 'integration', pid: idOrNull(it.pid) || 'integration-charter', query: str(it.query, 60), scrollY: scroll(it.scrollY) }
+    }
+  };
+}
 
 function normalizeSave(raw) {
   const merged = deepMerge(defaultSave(), raw && typeof raw === 'object' ? raw : {});
@@ -313,6 +375,8 @@ function normalizeSave(raw) {
   if (!out.dojo || typeof out.dojo !== 'object') out.dojo = defaultSave().dojo;
   out.guide = deepMerge(defaultSave().guide, merged.guide && typeof merged.guide === 'object' ? merged.guide : {});
   out.coach = deepMerge(defaultSave().coach, merged.coach && typeof merged.coach === 'object' ? merged.coach : {});
+  if (!out.dojo.knowCoach || typeof out.dojo.knowCoach !== 'object' || Array.isArray(out.dojo.knowCoach)) out.dojo.knowCoach = {};
+  out.uiPos = normalizeUiPos(merged.uiPos);
   out.v = 2;
   return out;
 }
