@@ -889,6 +889,12 @@ document.addEventListener('click', function (e) {
   switch (act) {
     case 'go': go(el.dataset.view, el.dataset.tab); break;
     case 'guide-step': guideStep(el.dataset.id); break;
+    case 'coach-continue': coachStartContinue(); break;
+    case 'coach-variant': coachStartPair(el.dataset.id); break;
+    case 'coach-begin': if (coachUI) { coachUI.phase = 'quiz'; render(); scrollTop(); } break;
+    case 'coach-answer': coachAnswer(Number(el.dataset.idx)); break;
+    case 'coach-next': coachNext(); break;
+    case 'coach-home': coachUI = null; view = 'home'; render(); scrollTop(); break;
     case 'guide-read': guideReadDone(); break;
     case 'answer-giveup': answerQuiz(-1, true); break;
     case 'summary-guide': { session = null; ui.modal = null; closeModal(); ui.origin = 'guide'; view = 'guide'; render(); scrollTop(); break; }

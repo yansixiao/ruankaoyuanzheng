@@ -82,7 +82,8 @@ function heroHTML() {
       '<h1 class="hero-title">高项<span>远征</span></h1>' +
       '<p class="hero-sub">3778 道章节真题，26 卷知识地图；考程、计算、案例、论文与知识锦囊都在演武堂。章节闯关、首领战、每日一练与全真模考同在一盏灯下——每晚翻几页，把第四版熬成自己的。</p>' +
       '<div class="hero-actions">' +
-        '<button class="btn btn-primary btn-lg" data-act="open-chapter" data-id="' + next.id + '">' + icon('book') + ' 继续远征 · 第 ' + (next.n || 0) + ' 章</button>' +
+        '<button class="btn btn-primary btn-lg coach-main-btn" data-act="coach-continue">' + icon('target') + ' 继续陪练</button>' +
+        '<button class="btn btn-ghost btn-lg" data-act="open-chapter" data-id="' + next.id + '">' + icon('book') + ' 章节地图 · 第 ' + (next.n || 0) + ' 章</button>' +
         '<button class="btn btn-ghost btn-lg" data-act="go" data-view="trials">' + icon('trials') + ' 试炼场</button>' +
       '</div>' +
       '<div class="hero-meta"><span><i></i>题库 3778 题</span><span><i></i>25 章可作答</span><span><i></i>错题本 · 收藏 · 本地存档</span><span><i></i>第 4 版</span></div>' +
@@ -145,7 +146,7 @@ function dailyCardHTML() {
     foot = '<div class="daily-foot"><span style="font-size:12px;color:#8a7758">答错会自动收进错题本并显示解析；键盘 1-4 或 A-D 也能作答。</span>' +
       '<button class="btn btn-paper btn-sm" data-act="ga-skip" data-ga-action="skip">' + icon('refresh') + ' 跳过本题</button></div>';
   }
-  const explain = answered ? '<div class="explain-box"><span class="ex-label">' + icon('book') + ' 解析</span>' + esc(q.e || '本题暂无解析。') + '</div>' : '';
+  const explain = answered ? coachExplainHTML(q, ga.picked) : '';
   return '<section class="daily-card paper" aria-label="每日一题">' +
     '<div class="daily-head"><span class="seal-mini">题</span><span class="d-title">每日一题 · 热身</span><span class="d-sub">今日连对 ' + (save.daily.date === todayKey() ? (save.daily.streak || 0) : 0) + ' 天 · 最佳 ' + (save.daily.best || 0) + ' 天</span></div>' +
     '<div class="qtext"><span class="qnum">' + chapterLabel(c) + '</span>' + esc(q.q) + '</div>' +
@@ -170,7 +171,7 @@ function homeHTML() {
     '<button class="panel mini-card" data-act="go" data-view="dojo" data-tab="itto"><span class="mini-icon">' + icon('target') + '</span><span><b>十大管理图谱</b><small>点过程看 ITTO，点文件工具查关联</small></span><span class="mini-go">理关系 ' + icon('chevronRight') + '</span></button>' +
     '<button class="panel mini-card" data-act="go" data-view="practice" data-tab="mastery"><span class="mini-icon">' + icon('target') + '</span><span><b>综合知识刷题</b><small>按章节掌握度推进，错题自动收入错题本</small></span><span class="mini-go">去刷题 ' + icon('chevronRight') + '</span></button>' +
     '</div>';
-  return heroHTML() + guideCardHTML() + dojo + quick + dailyCardHTML() +
+  return heroHTML() + coachHomeCardHTML() + guideCardHTML() + dojo + quick + dailyCardHTML() +
     '<div class="section-head"><div><div class="section-title">章节地图</div><div class="section-sub">26 卷 · 已答 ' + st.answered + ' / ' + TOTAL_Q + ' · 掌握 ' + st.mastered + ' 题 · 已斩首领 ' + st.bosses + ' / 25</div></div>' +
     '<div class="muted" style="font-size:12px">掌握 = 同一题连续答对 2 次</div></div>' +
     '<div class="chapter-grid">' + CHAPTERS.map(chapterCardHTML).join('') + '</div>' +
@@ -482,7 +483,7 @@ function quizHTML() {
     ? (session.picked === q.a ? '<span class="result-chip ok">' + icon('check') + ' 回答正确</span>' : (session.picked === -1 ? '<span class="result-chip bad">' + icon('x') + ' 已看解析</span>' : '<span class="result-chip bad">' + icon('x') + ' 回答错误</span>'))
     : '';
   const hint = session.hint ? '<div class="hint-box"><b>' + (session.hint.indexOf('慧眼符') === 0 ? '慧眼符' : '提示') + '</b> · ' + esc(session.hint) + '</div>' : '';
-  const explain = answered ? '<div class="explain-box"><span class="ex-label">' + icon('book') + ' 解析</span>' + esc(q.e || '本题暂无解析。') + '</div>' : '';
+  const explain = answered ? coachExplainHTML(q, session.picked) : '';
   const nextLabel = session.idx === total - 1 ? '查看结算' : '下一题';
   const hintText = answered ? '' : (session.maxHearts > 0 ? '答错会失去 1 心' : '选择答案后立即显示对错与解析');
   const keyHint = answered ? (session.idx === total - 1 ? 'Enter / 空格 查看结算' : 'Enter / 空格 下一题') : '键盘 1-4 或 A-D 作答';
@@ -782,7 +783,7 @@ function questionModalHTML(id) {
     const opts = q.o.map((t, i) => '<div class="option modal-option ' + (i === q.a ? 'correct' : '') + '" style="cursor:default"><span class="letter">' + (LETTERS[i] || (i + 1)) + '</span><span class="opt-text">' + esc(t) + '</span>' + (i === q.a ? '<span class="opt-mark">' + icon('check') + ' 正确答案</span>' : '') + '</div>').join('');
     body = '<div class="qtext">' + esc(q.q) + '</div>' +
       '<div class="options">' + opts + '</div>' +
-      '<div class="explain-box"><span class="ex-label">' + icon('book') + ' 解析</span>' + esc(q.e || '本题暂无解析。') + '</div>' +
+      coachExplainHTML(q, null) +
       '<div style="color:#7d6d52;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><span>答对 ' + p.r + ' 次</span><span>答错 ' + p.w + ' 次</span><span>连对 ' + p.streak + '</span>' + ((p.streak || 0) >= 2 ? '<span class="tag green">已掌握</span>' : '') + '</div>' +
       '<div class="modal-actions">' +
         '<button class="btn ' + (fav ? 'btn-paper' : 'btn-primary') + '" data-act="toggle-fav" data-id="' + q.id + '">' + icon('star') + ' ' + (fav ? '取消收藏' : '收藏本题') + '</button>' +
@@ -889,6 +890,7 @@ function render() {
     else if (view === 'exam') html = examHTML();
     else if (view === 'examResult') html = examResultHTML();
     else if (view === 'guide') html = guideHTML();
+    else if (view === 'coach') html = coachHTML();
     else html = homeHTML();
     sc.innerHTML = html;
   }
