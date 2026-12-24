@@ -905,7 +905,8 @@ function knowCoachData(sec) {
     const titles = pts.map((p) => (p && p.t) ? p.t : '').filter(Boolean).slice(0, 4);
     hook = titles.length ? '按顺序记：' + titles.join(' → ') : '先抓主语，再问输入输出，最后看谁拍板。';
   }
-  return { concept: concept, pair: pair, one: one, scene: scene, confuse: confuse, hook: hook, fallback: !concept };
+  const causal = concept && typeof coachCausalForConcept === 'function' ? coachCausalForConcept(concept) : null;
+  return { concept: concept, pair: pair, one: one, scene: scene, confuse: confuse, hook: hook, causal: causal, fallback: !concept };
 }
 /* 掌握状态：锦囊自己的记录 + 概念复测队列 + 带学已读，三者合并判断 */
 function knowState(sec) {
@@ -1139,6 +1140,9 @@ function knowDetailHTML() {
     '<div class="dojo-topic-head"><h2 class="dojo-title">' + esc(sec.title) + '</h2>' +
       '<p class="dojo-essence"><b>一句话：</b>' + esc(cd.one) + '</p></div>' +
     '<div class="know-coach-box"><h4>' + icon('sparkles') + ' 放到你的项目里</h4><p class="coach-teach">' + esc(cd.scene) + '</p></div>' +
+    (cd.causal && typeof coachCausalHTML === 'function'
+      ? '<div class="know-coach-box">' + coachCausalHTML(cd.causal.name, false) + '</div>'
+      : '<div class="know-coach-box"><h4>' + icon('target') + ' 为什么是这样</h4><p class="coach-teach">这个考点还没有配套的因果链讲解（已填充范围/整合及进度、成本、质量、风险高频过程）。先抓一句话和场景，把它放到你的项目里想清“不做会怎样、输入缺了哪步做不了”，再做下面的判断题；要点细节看核心考点，不硬编。</p></div>') +
     '<div class="know-coach-box warn"><h4>' + icon('warning') + ' 和谁最容易混</h4><p class="coach-teach">' + esc(cd.confuse) + '</p></div>' +
     '<div class="know-coach-box gold"><h4>' + icon('book') + ' 记忆钩子</h4><p class="coach-hook">' + esc(cd.hook) + '</p>' +
       (mn ? '<ul class="know-mn">' + mn + '</ul>' : '') + '</div>' +
