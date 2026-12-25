@@ -1029,6 +1029,20 @@ document.addEventListener('click', function (e) {
     case 'open-import': openModal('import'); break;
     case 'copy-export': copyExport(); break;
     case 'do-import': doImport(); break;
+    case 'sync-upload': syncReadInputsFromDOM(); syncUpload(); break;
+    case 'sync-download': syncReadInputsFromDOM(); syncDownload(); break;
+    case 'sync-test': syncReadInputsFromDOM(); syncTestConnection(); break;
+    case 'sync-toggle-auto': {
+      syncReadInputsFromDOM();
+      syncState.auto = !syncState.auto;
+      syncSaveState();
+      render();
+      toast(syncState.auto ? '自动同步已开启' : '自动同步已关闭，仍可手动上传/下载', 'info', 'refresh');
+      break;
+    }
+    case 'sync-conflict-cloud': closeModal(); syncDownload({ confirmed: true }); break;
+    case 'sync-conflict-local': closeModal(); syncUpload({ force: true }); break;
+    case 'sync-download-confirm': closeModal(); syncApplyPendingDownload(); break;
     case 'open-reset': openModal('confirm-reset'); break;
     case 'do-reset': closeModal(); resetAllProgress(); break;
     case 'answer': answerQuiz(Number(el.dataset.idx)); break;
@@ -1147,6 +1161,7 @@ function init() {
 
   setupDust();
   render();
+  if (typeof syncCheckOnStart === 'function') { try { syncCheckOnStart(); } catch (e) { /* 同步失败不阻塞游戏 */ } }
   try { tick(); } catch (e) { /* noop */ }
   setInterval(tick, 500);
 

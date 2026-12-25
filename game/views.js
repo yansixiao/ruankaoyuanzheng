@@ -710,6 +710,7 @@ function academyHTML() {
       '<div class="setting-row"><div class="sr-main"><b>音效</b><small>答对答错、升级与成就提示音（浏览器限制下首次点击后才会发声）</small></div><button class="switch ' + (save.settings.sound ? 'on' : '') + '" data-act="toggle-sound" aria-label="音效开关"></button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>动效</b><small>灯笼、星点、彩带与答对动画</small></div><button class="switch ' + (save.settings.motion ? 'on' : '') + '" data-act="toggle-motion" aria-label="动效开关"></button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>存档备份</b><small>导出 JSON 留个底，导入即可在另一台设备继续</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-act="open-export">' + icon('download') + ' 导出</button><button class="btn btn-ghost btn-sm" data-act="open-import">' + icon('upload') + ' 导入</button></div></div>' +
+      (typeof syncSettingsHTML === 'function' ? syncSettingsHTML() : '') +
       '<div class="setting-row"><div class="sr-main"><b>重置进度</b><small>清空全部等级、铜钱、错题本、收藏与记录，不可恢复</small></div><button class="btn btn-danger btn-sm" data-act="open-reset">' + icon('trash') + ' 重置</button></div>' +
     '</div>' +
     '<div class="panel credits" style="margin-top:16px">' +
@@ -831,6 +832,21 @@ function modalHTML() {
   if (m.type === 'confirm-reset') {
     return dialogHTML('清空全部进度？', '等级、铜钱、错题本、收藏、成就、考试记录都会清空，无法恢复。建议先在书院导出存档。', '',
       '<button class="btn btn-paper" data-act="close-modal">取消</button><button class="btn btn-danger" data-act="do-reset">确认清空</button>');
+  }
+  if (m.type === 'sync-conflict') {
+    const c = (typeof syncPendingConflict !== 'undefined' && syncPendingConflict) || {};
+    return dialogHTML('云端有更新的存档',
+      '云端版本 ' + (c.rev || '?') + '，更新于 ' + syncFmtTime(c.updatedAt) + '，来自「' + esc(c.device || '另一台设备') + '」。本机也有未同步的改动，选一份保留，另一份会被覆盖（服务器留有历史版本）。', '',
+      '<button class="btn btn-primary" data-act="sync-conflict-cloud">' + icon('download') + ' 用云端覆盖本机</button>' +
+      '<button class="btn btn-danger" data-act="sync-conflict-local">' + icon('upload') + ' 用本机覆盖云端</button>' +
+      '<button class="btn btn-paper" data-act="close-modal">取消</button>');
+  }
+  if (m.type === 'sync-download') {
+    const d = (typeof syncPendingDownload !== 'undefined' && syncPendingDownload) || {};
+    return dialogHTML('从云端下载存档？',
+      '云端版本 ' + (d.rev || '?') + '，更新于 ' + syncFmtTime(d.updatedAt) + '，来自「' + esc(d.device || '另一台设备') + '」。下载会覆盖本机当前进度（本机续学位置保留）。', '',
+      '<button class="btn btn-primary" data-act="sync-download-confirm">' + icon('download') + ' 确认下载并覆盖</button>' +
+      '<button class="btn btn-paper" data-act="close-modal">取消</button>');
   }
   if (m.type === 'export') {
     const txt = JSON.stringify(save, null, 1);
