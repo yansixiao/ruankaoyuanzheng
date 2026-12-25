@@ -434,12 +434,43 @@ function retrySession() {
   else if (r.type === 'guide') { ui.origin = 'guide'; guideStartQuiz(); ok = !!session; }
   else if (r.type === 'guidewrong') { ui.origin = 'guide'; guideStartWrong(); ok = !!session; }
   else if (r.type === 'knowpractice') ok = startKnowPractice(cid);
+  else if (r.type === 'examretry') ok = startExamRetry(r.ids);
   if (!ok || !session) {
     let target = ui.origin || 'home';
     if (NAV_IDS.indexOf(target) < 0 && target !== 'guide') target = 'home';
     view = target;
     render();
   }
+}
+
+
+/* 考试结果「重做本次错题」：把答错与未答题目拼成一次重练会话 */
+function startExamRetry(ids) {
+  const r = examResult || (save.exam && save.exam.lastResult) || null;
+  let idList = Array.isArray(ids) ? ids.map(Number) : null;
+  if (!idList) {
+    const rev = r && Array.isArray(r.review) ? r.review : [];
+    idList = rev.filter((it) => {
+      const q = QUESTION_BY_ID.get(Number(it.id));
+      return q && (it.picked == null ? -1 : Number(it.picked)) !== q.a;
+    }).map((it) => Number(it.id));
+  }
+  const seen = new Set();
+  const qs = [];
+  for (const id of idList) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const q = QUESTION_BY_ID.get(Number(id));
+    if (q) qs.push(q);
+  }
+  if (!qs.length) { toast('本次没有可重练的错题', 'info', 'book'); return false; }
+  const title = (r && r.mode === 'mock' ? '模考' : '小测') + '错题重练 · ' + qs.length + ' 题';
+  return startSession({
+    mode: 'examretry',
+    title: title,
+    qs: qs,
+    replay: { type: 'examretry', ids: qs.map((q) => Number(q.id)) }
+  });
 }
 
 function exitQuizToPracticeWrong() {
@@ -906,6 +937,7 @@ document.addEventListener('click', function (e) {
 
   switch (act) {
     case 'go': go(el.dataset.view, el.dataset.tab); break;
+    case 'exam-retry-wrong': startExamRetry(); break;
     case 'view-exam-result': {
       examResult = save.exam.lastResult || null;
       if (examResult) { view = 'examResult'; ui.origin = 'trials'; render(); scrollTop(); }

@@ -550,6 +550,11 @@ function summaryHTML() {
     sealCls = s.win ? 'win' : 'lose';
     title = s.title || '知识锦囊 · 5 题快速练';
     sub = s.win ? '答对 ' + s.right + ' / ' + total + '，这一章的核心考点稳了' : '答对 ' + s.right + ' / ' + total + '，答错的题已进错题本，回锦囊再看一眼';
+  } else if (s.mode === 'examretry') {
+    seal = s.win ? '完成' : '待续';
+    sealCls = s.win ? 'win' : 'lose';
+    title = s.title || '本次错题重练';
+    sub = '答对 ' + s.right + ' / ' + total + '，答错的题已进错题本' + ((s.wrong || 0) + unanswered === 0 ? '。这些题已经会了' : '，再回看一遍解析');
   } else {
     seal = s.win ? '完成' : '待续';
     sealCls = s.win ? 'win' : 'lose';
@@ -709,7 +714,8 @@ function examResultHTML() {
     '<div style="text-align:left"><div style="font-family:var(--serif);font-size:19px;color:#2f2518;margin-bottom:8px">逐章得分</div><div class="exam-breakdown">' + (breakdown || '<div class="muted">暂无</div>') + '</div></div>' +
     reviewBlock +
     '<div class="summary-actions">' +
-      '<button class="btn btn-primary" data-act="go" data-view="trials">' + icon('arrowLeft') + ' 返回试炼场</button>' +
+      (reviewList.length ? '<button class="btn btn-primary" data-act="exam-retry-wrong" title="重做本次答错与未答的 ' + reviewList.length + ' 题">' + icon('refresh') + ' 重做错题 ' + reviewList.length + ' 题</button>' : '') +
+      '<button class="btn ' + (reviewList.length ? 'btn-paper' : 'btn-primary') + '" data-act="go" data-view="trials">' + icon('arrowLeft') + ' 返回试炼场</button>' +
       ((r.wrong || r.unanswered) ? '<button class="btn btn-paper" data-act="go" data-view="practice" data-tab="wrong">' + icon('book') + ' 去错题本（' + (r.wrong || 0) + '）</button>' : '') +
       '<button class="btn btn-paper" data-act="start-exam" data-mode="' + r.mode + '">' + icon('refresh') + ' 再考一次</button>' +
     '</div>' +

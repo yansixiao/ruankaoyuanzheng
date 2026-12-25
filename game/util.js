@@ -32,7 +32,7 @@ const NAV_IDS = NAVS.map((n) => n.id);
 const MODE_LABEL = {
   chapter: '章节闯关', boss: '首领战', all: '全章刷题', chapterWrong: '错题重练',
   wrong: '错题本', fav: '收藏练习', dailytrial: '每日一练', quicktrial: '限时刷题',
-  daily: '每日一题', exam: '考试', guide: '带学闯关', guidewrong: '错题重练', knowpractice: '随堂练习', coachreview: '间隔复测'
+  daily: '每日一题', exam: '考试', guide: '带学闯关', guidewrong: '错题重练', knowpractice: '随堂练习', coachreview: '间隔复测', examretry: '错题重练'
 };
 
 const ITEMS = {
