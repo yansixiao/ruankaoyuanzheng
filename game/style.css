@@ -1368,3 +1368,29 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
 .know-coach-box .coach-causal>b{color:#f0d29a}
 .know-coach-box .coach-hook{color:#f0d29a}
 @media (max-width:760px){.coach-item,.coach-causal{padding:8px 10px}.coach-chain{padding-left:15px}}
+
+/* ===== v0.13 考试结果逐题解析回顾 ===== */
+.last-result-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 11px 16px; margin-bottom: 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); font-size: 13px; color: #cfc6b6; }
+.last-result-row svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
+.last-result-row .btn { min-height: 36px; }
+.exam-review { margin-top: 16px; }
+.exam-review summary { padding: 8px 0; }
+.exam-review .er-list { max-height: 440px; overflow: auto; padding-right: 4px; margin-top: 6px; }
+.er-item { padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(120, 90, 40, .14); margin-bottom: 10px; font-size: 13px; line-height: 1.75; color: #3f3526; text-align: left; }
+.er-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.er-head b { font-size: 13px; color: #2f2518; }
+.er-head .tag { font-size: 11px; }
+.er-wrong, .er-unanswered { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid; }
+.er-wrong { color: #b23a2f; border-color: rgba(178, 58, 47, .35); background: rgba(178, 58, 47, .07); }
+.er-unanswered { color: #8a6a2f; border-color: rgba(138, 106, 47, .35); background: rgba(138, 106, 47, .08); }
+.er-q { font-weight: 600; color: #2f2518; white-space: pre-wrap; }
+.er-line { margin-top: 2px; }
+.er-bad { color: #b23a2f; }
+.er-ok { color: #1f7a55; font-weight: 700; }
+.er-ex { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(120, 90, 40, .2); color: #5a4c37; white-space: pre-wrap; }
+.exam-review-empty { text-align: left; margin-top: 16px; font-size: 13px; color: #1f7a55; font-weight: 700; }
+@media (max-width: 760px) {
+  .exam-review .er-list { max-height: 360px; }
+  .er-item { font-size: 12.5px; padding: 10px 12px; }
+  .last-result-row { font-size: 12.5px; }
+}

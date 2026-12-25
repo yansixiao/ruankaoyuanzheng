@@ -375,6 +375,9 @@ function trialsHTML() {
       '<button class="btn btn-primary btn-sm" data-act="resume-exam">' + icon('play') + ' 继续考试</button>' +
       '<button class="btn btn-danger btn-sm" data-act="discard-exam">' + icon('trash') + ' 放弃</button></div>';
   }
+  const lr = save.exam.lastResult;
+  const lastResult = lr ? '<div class="last-result-row"><span>' + icon('book') + ' 上次成绩：' + esc(lr.title || (lr.mode === 'mock' ? '全真模考' : '随堂小测')) + ' · ' + lr.score + '/' + lr.total + ' · ' + (lr.pass ? '通过' : '未通过') + '</span>' +
+    '<button class="btn btn-paper btn-sm" data-act="view-exam-result">' + icon('book') + ' 查看逐题解析</button></div>' : '';
   const bosses = CH_WITH_Q.map((c) => {
     const ch = save.chapters[c.id] || {};
     return '<button class="boss-card ' + (ch.bossDefeated ? 'defeated' : '') + '" style="--accent:' + c.color + '" data-act="open-chapter" data-id="' + c.id + '">' +
@@ -386,7 +389,7 @@ function trialsHTML() {
       '<span class="hr-score">' + (h.mode === 'mock' ? h.score + '/75 分' : h.score + '/20 题 · ' + h.pct + '%') + '</span><span class="hr-date">' + fmtDate(h.t) + '</span></div>';
   }).join('');
   return '<div class="section-head"><div><div class="section-title">试炼场</div><div class="section-sub">每日一练、全真模考与首领名录。所有考试进度自动保存在本机。</div></div></div>' +
-    resume +
+    resume + lastResult +
     '<div class="trial-top">' +
       '<div class="daily-banner">' +
         '<div class="db-top"><span class="tag gold">' + icon('calendar') + ' 每日一练</span><span class="tag">' + (dt.date === today ? '今日已练 ' + dt.best + '/10' : '今日未练') + '</span></div>' +
@@ -666,6 +669,27 @@ function examResultHTML() {
   const achRow = (r.ach && r.ach.length)
     ? '<div class="ach-unlock-row">' + r.ach.map((id) => { const a = ACH_BY_ID.get(id); return a ? '<span class="ach-unlock">' + icon('star') + ' ' + a.name + '</span>' : ''; }).join('') + '</div>'
     : '';
+  const reviewList = Array.isArray(r.review) ? r.review.map((it, i) => {
+    const q = QUESTION_BY_ID.get(Number(it.id));
+    if (!q) return null;
+    const picked = it.picked == null ? -1 : Number(it.picked);
+    return { q: q, picked: picked, no: i + 1, wrong: picked !== q.a };
+  }).filter((x) => x && x.wrong) : [];
+  const reviewHTML = reviewList.map((it) => {
+    const q = it.q;
+    const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项' };
+    const yours = it.picked >= 0 ? (LETTERS[it.picked] || '?') + '. ' + esc(q.o[it.picked] || '') : '未作答';
+    return '<div class="er-item"><div class="er-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.picked < 0 ? '<span class="er-unanswered">未作答</span>' : '<span class="er-wrong">答错</span>') + '</div>' +
+      '<div class="er-q">' + esc(q.q) + '</div>' +
+      '<div class="er-line er-bad">你的答案：' + yours + '</div>' +
+      '<div class="er-line er-ok">正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</div>' +
+      '<div class="er-ex">' + esc(q.e || '本题暂无解析。') + '</div></div>';
+  }).join('');
+  const reviewBlock = Array.isArray(r.review)
+    ? (reviewList.length
+      ? '<details class="wrong-mini exam-review"><summary>错题与未答回顾（' + reviewList.length + ' 题）· 点开逐题看解析</summary><div class="er-list">' + reviewHTML + '</div></details>'
+      : '<div class="exam-review-empty">' + icon('check') + ' 全对，本次没有错题。</div>')
+    : '';
   return '<div class="summary-wrap"><div class="summary-card paper">' +
     '<div class="result-seal ' + (r.pass ? 'win' : 'lose') + '">' + (r.pass ? '金榜' : '再战') + '</div>' +
     '<div class="summary-title">' + esc(r.title || label) + '</div>' +
@@ -683,6 +707,7 @@ function examResultHTML() {
     achRow +
     '<div class="hr" style="margin:20px 0"></div>' +
     '<div style="text-align:left"><div style="font-family:var(--serif);font-size:19px;color:#2f2518;margin-bottom:8px">逐章得分</div><div class="exam-breakdown">' + (breakdown || '<div class="muted">暂无</div>') + '</div></div>' +
+    reviewBlock +
     '<div class="summary-actions">' +
       '<button class="btn btn-primary" data-act="go" data-view="trials">' + icon('arrowLeft') + ' 返回试炼场</button>' +
       ((r.wrong || r.unanswered) ? '<button class="btn btn-paper" data-act="go" data-view="practice" data-tab="wrong">' + icon('book') + ' 去错题本（' + (r.wrong || 0) + '）</button>' : '') +

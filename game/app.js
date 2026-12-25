@@ -445,6 +445,7 @@ function retrySession() {
 function exitQuizToPracticeWrong() {
   session = null;
   ui.practiceTab = 'wrong';
+  ui.qFilter = '';
   ui.origin = 'practice';
   view = 'practice';
   ui.modal = null;
@@ -690,9 +691,14 @@ function submitExam(auto) {
   award(xpGain, coinGain);
   const ach = checkAchievements();
 
+  const review = exam.qs.map((q) => ({
+    id: q.id,
+    picked: exam.answers[q.id] != null ? exam.answers[q.id] : -1
+  }));
   const result = {
     mode: mode,
     title: exam.title,
+    review: review,
     score: right,
     total: total,
     pct: pct,
@@ -755,6 +761,7 @@ function go(v, tab) {
   session = null;
   if (typeof dojoCaptureScroll === 'function') dojoCaptureScroll();
   if (view === 'dojo' && typeof dojoSavePos === 'function') dojoSavePos();
+  ui.qFilter = '';
   if (v === 'dojo') {
     // 进演武堂默认回到上次停留；指定页签则恢复该模块停留，不再清零翻页找
     dojoEnter(tab || null);
@@ -899,6 +906,12 @@ document.addEventListener('click', function (e) {
 
   switch (act) {
     case 'go': go(el.dataset.view, el.dataset.tab); break;
+    case 'view-exam-result': {
+      examResult = save.exam.lastResult || null;
+      if (examResult) { view = 'examResult'; ui.origin = 'trials'; render(); scrollTop(); }
+      else toast('还没有考试结果', 'info', 'clock');
+      break;
+    }
     case 'guide-step': guideStep(el.dataset.id); break;
     case 'coach-continue': coachStartContinue(); break;
     case 'coach-variant': coachStartPair(el.dataset.id); break;

@@ -1,0 +1,18 @@
+PASS 无上次成绩时不显示上次成绩条
+PASS 随堂小测 20 题开始
+PASS 结果页显示错题与未答回顾（10 题） — 错题与未答回顾（10 题）· 点开逐题看解析
+PASS 回顾默认折叠
+PASS 展开后列出 10 条 — n=10
+PASS 5 条答错 + 5 条未作答 — wrong=5 unanswered=5
+PASS 第 11 题排在最前 — 第 11 题 第 7 章 · 项目立项管理 答错 关于可行性
+PASS 每条含 你的答案 / 正确答案 / 解析 — 
+PASS 逐题题干/正确答案/解析/标记与存档一致 — ok
+PASS 存档 lastResult.review 长度 20 — {"len":20,"wrongIds":5,"wrong":5,"unanswered":5,"score":10}
+PASS 刷新后试炼场显示上次成绩入口 — 上次成绩：随堂小测 · 20题 · 10/20 · 未通过 查看逐题解析
+PASS 刷新后仍能看 10 条逐题解析 — n=10
+PASS 移动端 390 无横向溢出且保留 10 条 — {"sw":390,"cw":390,"items":10}
+PASS 全对：不显示错题回顾
+PASS 全对：显示全对提示 — 全对，本次没有错题。
+
+=== SUMMARY ===
+15/15 checks passed, errors=0
