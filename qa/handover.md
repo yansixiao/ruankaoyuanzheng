@@ -1,6 +1,7 @@
 # 《高项远征》交付说明（v0.13 · 2026-12-25）
 
-- 构建摘要：`sha256:510f80dd9ae4b5cd87fcc1568fa1b6455ed5d8ab4ceb264bee9f515fe615b612`
+- 构建摘要：`sha256:6da15977a3870ceb22d79956aa87c4293d06ccfd052fc3083a218c02c7fbe213`
+- 合并说明：2026-12-25 已把远端主线新功能（陪练模式、演武堂续学定位与知识锦囊陪练化、教学因果链/组合题解析、云同步）并入本版；对应 Node 测试 `qa/dojo-test.cjs` 11 项、`qa/coach-test.cjs` 14/14、`qa/combo-test.cjs` 8 项、`qa/sync-test.cjs` 10 项全部通过。
 - 项目目录：`/Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game`
 - 入口：`game/index.html`（纯静态、零依赖，数据都在 `game/data/`）
 
@@ -8,7 +9,7 @@
 
 | 方式 | 地址 / 文件 | 说明 |
 | --- | --- | --- |
-| 官方临时预览 | http://127.0.0.1:62282/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
+| 官方临时预览 | http://127.0.0.1:62963/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
 | 线上（GitHub Pages） | https://yansixiao.github.io/ruankaoyuanzheng/ | 公开仓库，push main 后由 GitHub Actions 自动部署；本版本需 push 后生效 |
 | 本机侍服 | http://127.0.0.1:31924/game/index.html | `ga serve`，本机可访问，依赖进程存活 |
 | 直接打开 | `file:///Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game/game/index.html` | 双击 `game/index.html` 即可，离线可玩，进度存本机浏览器 localStorage |
@@ -79,8 +80,8 @@
 - `tools/guide-test.cjs`：**36/36 PASS**、0 报错（file:// 直开；首页带学卡→4 步全流程：读考点→点「我读懂了」→5 题带学（含「不会，直接看解析」）→错题重练→每日一题→4/4 完成；刷新持久化；改旧日期自动重置；移动端 390×844 无横向溢出、按钮≥44px）。
 - `tools/itto-test.cjs`：**78/78 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖 10 域 49 过程与子项数据校验、238 条定义全覆盖校验（所有唯一条目都有定义）、因果解释数据 49 过程/667 条 why/49 段 logic 校验、环形图 10 节点、领域流程链、三列 ITTO、主条目/子项（焦点小组、需求文件、项目章程、数据分析、矩阵型、干系人分析）关联弹窗及定义显示、**过程详情“为什么”逻辑块、每个条目 why 行、干系人分析弹窗里 2 个关联过程各自的 why 行**、弹窗内过程跳转（定义范围、实施采购）、搜索 风险登记册/识别风险、已看进度与刷新持久化、移动端 why/定义块与无横向溢出）。
 - 官方子集 `ga verify --only launch,render,input`：**PASS**（loads, API complete, no errors / drawn and alive on supported platforms / pointer on "opt-0", state changed; all 5 actions clickable）；报告 `qa/subsets/launch-render-input/verification.json`，截图 `qa/shots/opening-1280x800-zh-CN.png`、`opening-390x844-zh-CN.png`。
-- 当前构建摘要与预览/侍服一致：`sha256:510f80dd…b612`（serve 31924 与新 preview 62282 已重启为 v0.13 快照；e2e-full 65/65 在 serve 上跑通）。
-- `tools/online-guide-check.cjs`：**32/32 PASS**（含 v0.9 搜索筛选/清空、v0.10 练本章 5 题、v0.11 错题本/收藏夹按章筛选与清空、**v0.13 考试结果逐题解析回顾**断言；本地 serve 与官方预览 62282 各已跑通，consoleErrors []、badHttp []；push 后 GitHub Pages 线上再跑一遍）。
+- 当前构建摘要与预览/侍服一致：`sha256:6da15977…e213`（serve 31924 与新 preview 62963 已重启为 v0.13 快照；e2e-full 65/65 在 serve 上跑通）。
+- `tools/online-guide-check.cjs`：**32/32 PASS**（含 v0.9 搜索筛选/清空、v0.10 练本章 5 题、v0.11 错题本/收藏夹按章筛选与清空、**v0.13 考试结果逐题解析回顾**断言；本地 serve 与官方预览 62963 各已跑通，consoleErrors []、badHttp []；push 后 GitHub Pages 线上再跑一遍）。
 
 **未完成 / 未验证（如实披露）：**
 - **完整 `ga verify` 未通过、也未在最新构建上重跑**：更早的完整运行在 i18n、feel、a11y、onboarding、readability、copy、firstlook、ux、notext、anim、art、world、outcome、difficulty、coverage、groundTruth、env、mastery 等套件失败，controls/audio 未跑，原因是这些套件面向固定视口、零滚动的游戏（要求单屏无滚动、全文字号≥18px、随机玩家胜率≤5% 且胜利至少 20 步、需 headless 规则内核与训练环境契约等），与长页面刷题应用不匹配；本轮没有修这些项，只做了 launch/render/input 子集验证与自测。`qa/verification.json` 与 `qa/subsets/…/verification.json` 请以最新文件为准。
