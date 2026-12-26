@@ -674,12 +674,13 @@ function examResultHTML() {
   const achRow = (r.ach && r.ach.length)
     ? '<div class="ach-unlock-row">' + r.ach.map((id) => { const a = ACH_BY_ID.get(id); return a ? '<span class="ach-unlock">' + icon('star') + ' ' + a.name + '</span>' : ''; }).join('') + '</div>'
     : '';
-  const reviewList = Array.isArray(r.review) ? r.review.map((it, i) => {
+  const reviewItems = Array.isArray(r.review) ? r.review.map((it, i) => {
     const q = QUESTION_BY_ID.get(Number(it.id));
     if (!q) return null;
     const picked = it.picked == null ? -1 : Number(it.picked);
     return { q: q, picked: picked, no: i + 1, wrong: picked !== q.a };
-  }).filter((x) => x && x.wrong) : [];
+  }).filter(Boolean) : [];
+  const reviewList = reviewItems.filter((x) => x.wrong);
   const reviewHTML = reviewList.map((it) => {
     const q = it.q;
     const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项' };
@@ -690,10 +691,21 @@ function examResultHTML() {
       '<div class="er-line er-ok">正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</div>' +
       '<div class="er-ex">' + esc(q.e || '本题暂无解析。') + '</div></div>';
   }).join('');
+  const allHTML = reviewItems.map((it) => {
+    const q = it.q;
+    const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项' };
+    const yours = it.picked >= 0 ? (LETTERS[it.picked] || '?') + '. ' + esc(q.o[it.picked] || '') : '未作答';
+    return '<div class="eall-item"><div class="eall-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.wrong ? (it.picked < 0 ? '<span class="eall-wrong">未作答</span>' : '<span class="eall-wrong">答错</span>') : '<span class="eall-right">答对</span>') + '</div>' +
+      '<div class="eall-q">' + esc(q.q) + '</div>' +
+      '<div class="eall-line ' + (it.wrong ? 'eall-bad' : 'eall-ok') + '">你的答案：' + yours + '</div>' +
+      '<div class="eall-line eall-ok">正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</div>' +
+      '<div class="eall-ex">' + esc(q.e || '本题暂无解析。') + '</div></div>';
+  }).join('');
   const reviewBlock = Array.isArray(r.review)
-    ? (reviewList.length
+    ? ((reviewList.length
       ? '<details class="wrong-mini exam-review"><summary>错题与未答回顾（' + reviewList.length + ' 题）· 点开逐题看解析</summary><div class="er-list">' + reviewHTML + '</div></details>'
-      : '<div class="exam-review-empty">' + icon('check') + ' 全对，本次没有错题。</div>')
+      : '<div class="exam-review-empty">' + icon('check') + ' 全对，本次没有错题。</div>') +
+      (allHTML ? '<details class="wrong-mini exam-all"><summary>全部题目解析（' + reviewItems.length + ' 题）· 含答对题目</summary><div class="eall-list">' + allHTML + '</div></details>' : ''))
     : '';
   return '<div class="summary-wrap"><div class="summary-card paper">' +
     '<div class="result-seal ' + (r.pass ? 'win' : 'lose') + '">' + (r.pass ? '金榜' : '再战') + '</div>' +

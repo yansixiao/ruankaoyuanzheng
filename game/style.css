@@ -1394,3 +1394,24 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .er-item { font-size: 12.5px; padding: 10px 12px; }
   .last-result-row { font-size: 12.5px; }
 }
+
+/* ===== v0.15 考试结果全部题目解析（含答对） ===== */
+.exam-all { margin-top: 8px; }
+.exam-all summary { padding: 8px 0; }
+.exam-all .eall-list { max-height: 440px; overflow: auto; padding-right: 4px; margin-top: 6px; }
+.eall-item { padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(120, 90, 40, .14); margin-bottom: 10px; font-size: 13px; line-height: 1.75; color: #3f3526; text-align: left; }
+.eall-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.eall-head b { font-size: 13px; color: #2f2518; }
+.eall-head .tag { font-size: 11px; }
+.eall-right, .eall-wrong { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid; }
+.eall-right { color: #1f7a55; border-color: rgba(31, 122, 85, .35); background: rgba(31, 122, 85, .08); }
+.eall-wrong { color: #b23a2f; border-color: rgba(178, 58, 47, .35); background: rgba(178, 58, 47, .07); }
+.eall-q { font-weight: 600; color: #2f2518; white-space: pre-wrap; }
+.eall-line { margin-top: 2px; }
+.eall-bad { color: #b23a2f; }
+.eall-ok { color: #1f7a55; font-weight: 700; }
+.eall-ex { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(120, 90, 40, .2); color: #5a4c37; white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .exam-all .eall-list { max-height: 360px; }
+  .eall-item { font-size: 12.5px; padding: 10px 12px; }
+}

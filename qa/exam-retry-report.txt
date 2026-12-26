@@ -1,16 +1,16 @@
 PASS 无成绩时不显示重做本次错题
 PASS 结果页出现重做本次错题按钮 — 重做错题 10 题
-PASS 重做按钮在视口内且可点击 — {"x":261,"y":937.078125,"width":182,"height":44}
+PASS 重做按钮在视口内且可点击 — {"x":261,"y":981.875,"width":182,"height":44}
 PASS 进入 10 题错题重练 — 小测错题重练 · 10 题 错题重练
-PASS 重练题目=本次答错+未答且不重复 — {"len":10,"allIn":true,"uniq":10,"first":11314,"setSize":10,"replay":"examretry"}
+PASS 重练题目=本次答错+未答且不重复 — {"len":10,"allIn":true,"uniq":10,"first":8605,"setSize":10,"replay":"examretry"}
 PASS replay 记录为 examretry — examretry
 PASS 重练答完出现总结页
 PASS 总结页标题/分数/文案正确 — 完成 小测错题重练 · 10 题 答对 10 / 10，答错的题已进错题本。这些题已经会了 10 答对 0 答错 0 未答 100% 正确率 +190 阅历 +80 铜钱 最高连对
 PASS 总结页无去错题本按钮（全对）
-PASS 再来一次回到同一组错题 — {"n":10,"first":11314,"mode":"examretry"}
+PASS 再来一次回到同一组错题 — {"n":10,"first":8605,"mode":"examretry"}
 PASS 刷新后结果页仍有重做错题 10 题
-PASS 刷新后重做进入同一组 10 题 — {"n":10,"first":11314}
-PASS 移动端 390 重做按钮可见且无横向溢出 — {"m":{"sw":390,"cw":390},"mb":{"x":31,"y":521.171875,"width":328,"height":44}}
+PASS 刷新后重做进入同一组 10 题 — {"n":10,"first":8605}
+PASS 移动端 390 重做按钮可见且无横向溢出 — {"m":{"sw":390,"cw":390},"mb":{"x":31,"y":520.96875,"width":328,"height":44}}
 PASS 全对时不显示重做本次错题
 
 === SUMMARY ===

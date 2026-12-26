@@ -1,6 +1,6 @@
-# 《高项远征》交付说明（v0.14 · 2026-12-25）
+# 《高项远征》交付说明（v0.15 · 2026-12-26）
 
-- 构建摘要：`sha256:0c6d1811df2b32d295f374712715c09a3b45baa98806e749a8d29348dc7e746c`
+- 构建摘要：`sha256:94bc611e3b41168cd532a4afe5e7ec6dd493341f75f819814227003075ac516b`
 - 合并说明：2026-12-25 已把远端主线新功能（陪练模式、演武堂续学定位与知识锦囊陪练化、教学因果链/组合题解析、云同步）并入本版；对应 Node 测试 `qa/dojo-test.cjs` 11 项、`qa/coach-test.cjs` 14/14、`qa/combo-test.cjs` 8 项、`qa/sync-test.cjs` 10 项全部通过。
 - 项目目录：`/Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game`
 - 入口：`game/index.html`（纯静态、零依赖，数据都在 `game/data/`）
@@ -9,7 +9,7 @@
 
 | 方式 | 地址 / 文件 | 说明 |
 | --- | --- | --- |
-| 官方临时预览 | http://127.0.0.1:62998/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
+| 官方临时预览 | http://127.0.0.1:58156/game/index.html | 本次 `ga next --preview` 生成的预览，**仅本机可访问**，依赖预览进程存活 |
 | 线上（GitHub Pages） | https://yansixiao.github.io/ruankaoyuanzheng/ | 公开仓库，push main 后由 GitHub Actions 自动部署；本版本需 push 后生效 |
 | 本机侍服 | http://127.0.0.1:31924/game/index.html | `ga serve`，本机可访问，依赖进程存活 |
 | 直接打开 | `file:///Users/mac/Documents/deepseek-harness/default-workspace/game-anything/ruankao-gaoxiang-game/game/index.html` | 双击 `game/index.html` 即可，离线可玩，进度存本机浏览器 localStorage |
@@ -19,7 +19,7 @@
 
 - **首页**：**今日带学卡片（零基础 4 小步）**、每日一题（Game-Anything 状态机接口）、演武堂 7 张快捷卡、错题本/收藏夹入口、26 章章节地图、连续远征。
 - **修炼**：总览（掌握/已答/正确率/错题/首领）、章节掌握、错题本、收藏夹、成就 12 项、练习记录；看题解、重练错题/收藏、收藏切换；**v0.11 错题本/收藏夹按章节筛选**（带数量的章节 chip，筛选后「随机重练」只练本章；该章答对清空后自动回到「全部」）；**v0.12 练习记录新增「近 7 天学习趋势」**（7 天做题柱状图 + 周做题/答对/正确率/学习天数，含练习与考试记录，旧记录按天汇总）。
-- **试炼**：每日一练（10 题 10 分钟，答对 6 题通过）、限时刷题（20 题 30 分钟，即时解析）、**全真模考（75 题 150 分钟，45 分通过；训练口径，非官方试卷）**、随堂小测（20 题 30 分钟，考试模式：交卷后看解析/答题卡/标记/暂离自动保存）、**v0.13 考试结果逐题解析回顾**（模考/小测交卷后可展开「错题与未答回顾」，逐题看题干、你的答案、正确答案与解析；刷新后可从试炼场「查看逐题解析」再进；**v0.14 新增「重做错题 N 题」**：把本次答错+未答题目拼成一场错题重练，答完可「再来一次」回到同一组题）、25 首领名录（10 题 3 心 8 血）、考试记录。
+- **试炼**：每日一练（10 题 10 分钟，答对 6 题通过）、限时刷题（20 题 30 分钟，即时解析）、**全真模考（75 题 150 分钟，45 分通过；训练口径，非官方试卷）**、随堂小测（20 题 30 分钟，考试模式：交卷后看解析/答题卡/标记/暂离自动保存）、**v0.13 考试结果逐题解析回顾**（模考/小测交卷后可展开「错题与未答回顾」，逐题看题干、你的答案、正确答案与解析；刷新后可从试炼场「查看逐题解析」再进；**v0.14 新增「重做错题 N 题」**：把本次答错+未答题目拼成一场错题重练，答完可「再来一次」回到同一组题；**v0.15 新增「全部题目解析（N 题）· 含答对题目」**：结果页可展开看全部题目（答对也显示「答对」绿标、你的答案/正确答案/解析），全对时也能回看全部解析）、25 首领名录（10 题 3 心 8 血）、考试记录。
 - **书院**：慧眼符/护心镜/还魂丹（铜钱购买）、音效/动效开关、存档导出/导入、重置进度、题库来源。
 - **演武**（本轮新增）：**考程、计算演武、案例擂台、论文工坊、知识锦囊、十大管理图谱** 六个标签，下方详述。
 - 章节闯关：10 题 3 心即时解析；首领战：10 题 3 心 8 血；全章刷题：本章全部题随机；章节错题重练：错题≤20 题。错题自动入错题本，答对移出；同题连续答对 2 次记为“掌握”。
@@ -53,6 +53,7 @@
 13. **错题本/收藏夹按章节筛选（v0.11）**：`views.js` 的 `questionListHTML()` 从当前错题/收藏题里汇总章节并渲染 `.q-filter-row`（`全部 N` + 各章 `第 X 章 n`，≥2 章才显示）；筛选状态存 `ui.qFilter`，筛选后列表/计数/「加载更多」按筛选结果计算，按钮文案变「重练本章 n 题」并带 `data-cid`；`app.js` 的 `startWrongPractice(cid)` / `startFavPractice(cid)` 只抽该章题目、标题带章节、`replay.cid` 保留章节，`retrySession()` 透传；`q-filter` 点击在 `render()` 后保持滚动位置；切 tab 清空筛选；`style.css` 加 `.q-filter-row/.qf-chip`（移动端 chip 高 40px）；`tools/filter-test.cjs` 新增 34 项断言，`online-guide-check.cjs` 增至 29 项。
 14. **练习记录 · 近 7 天学习趋势（v0.12）**：`views.js` 新增 `weekTrendHTML()`，合并 `save.history` 与 `save.exam.history` 按本地日期（`todayKey`）汇总最近 7 天：每天做题数（柱高按当周最大值等比，零数据 0%，有数据最少 6%）、今日高亮；顶部显示周做题数、答对数、正确率、学习天数；`historyHTML()` 在列表上方插入该趋势卡并把列表标题改为「最近的练习」；`style.css` 追加 `.trend-card/.trend-head/.trend-chart/.trend-col/.trend-num/.trend-barwrap/.trend-bar/.trend-day` 与 760px 移动端样式；`tools/trend-test.cjs` 24 项断言（通过 8 天前记录验证 7 天窗口、含考试记录、汇总数字、柱高、空状态、移动端 390px 无溢出）。
 
+17. **考试结果全部题目解析（v0.15）**：`views.js` 的 `examResultHTML()` 把 `review` 映射改成 `reviewItems`（保留顺序与对错标记），`reviewList` 只取错题与未答；在原有 `exam-review` 折叠下再渲染 `<details class="wrong-mini exam-all"><summary>全部题目解析（N 题）· 含答对题目</summary><div class="eall-list">…</div></details>`，每条 `.eall-item` 含题号/章节/答对·答错·未作答标记、题干、你的答案、正确答案、解析，答对时「你的答案」显示绿色；`style.css` 追加 `.exam-all/.eall-list/.eall-item/.eall-head/.eall-right/.eall-wrong/.eall-q/.eall-line/.eall-bad/.eall-ok/.eall-ex` 与 760px 移动端样式；原有 `.exam-review/.er-item` 结构与计数不变（错题与未答回顾独立保留）；`tools/review-test.cjs` 从 15 项增至 **23 项**（全部解析入口/默认折叠/20 条/10 答对+10 错或未答/第 1 题答对标记/顺序·题干·标记与存档一致/移动端 20 条无溢出/全对仍 20 条答对且无错题标记），`online-guide-check.cjs` 增至 **37 项**。
 16. **考试结果一键重做错题（v0.14）**：`app.js` 新增 `startExamRetry(ids)`——从 `examResult`/`save.exam.lastResult.review` 里挑出答错与未答题目（未答也包含），去重后以 `mode:'examretry'`、`title:'小测/模考错题重练 · N 题'`、`replay:{type:'examretry', ids}` 启动会话；`retrySession()` 支持 `examretry` 让「再来一次」回到同一组题；click switch 加 `exam-retry-wrong`；`util.js` MODE_LABEL 增 `examretry:'错题重练'`；`views.js` 的 `examResultHTML()` 在有错题时于行动区首位渲染主按钮「重做错题 N 题」（`data-act="exam-retry-wrong"`，title 写明重做本次答错与未答的 N 题），全对时不显示；`summaryHTML()` 增 examretry 分支（完成/待续，答对 N/N 文案）；`tools/exam-retry-test.cjs` 新增 **14 项**断言，`online-guide-check.cjs` 增至 **35 项**。
 15. **考试结果逐题解析回顾（v0.13）**：`app.js` 的 `submitExam()` 在结果对象里保存 `review: [{id, picked}]`（`picked` 未答记 -1，随 `save.exam.lastResult` 落盘）；`views.js` 的 `examResultHTML()` 渲染可展开的 `<details class="wrong-mini exam-review">错题与未答回顾（N 题）· 点开逐题看解析</details>`，逐题显示题号/章节·过程组/答错或未作答、题干、你的答案、正确答案、解析，全部答对时显示「全对，本次没有错题。」；`trialsHTML()` 有上次成绩时显示 `.last-result-row` 与「查看逐题解析」按钮（`data-act="view-exam-result"`），`app.js` 增加对应 click case（`examResult=save.exam.lastResult`、`view='examResult'`、`ui.origin='trials'`）；`app.js` 的 `go()` 与 `exitQuizToPracticeWrong()` 清空 `ui.qFilter`，避免从结算页进错题本时仍带着旧章节筛选；`style.css` 追加 `.last-result-row/.exam-review/.er-list/.er-item/.er-head/.er-wrong/.er-unanswered/.er-q/.er-line/.er-bad/.er-ok/.er-ex/.exam-review-empty` 与 760px 移动端样式；`tools/review-test.cjs` 新增 15 项断言，`online-guide-check.cjs` 增至 32 项。
 9. **零基础带学（v0.7 新增，按“完全零基础也要能照着过”来做）**：首页新增「今日带学」卡片，4 小步进度按天重置（`save.guide`）：① 读一个考点（自动推荐下一个未读知识锦囊，详情页点「我读懂了」）② 做 5 道题（所读章节随机 5 题）③ 把错题弄懂（错题本重练≤5 题；无错题直接过关）④ 答每日一题（首页 GA 每日一题）。做题页新增「不会，直接看解析」按钮（`data-act="answer-giveup"`），点后按错入错题本并显示正确答案、解析与「已看解析」标记；带学结算页有「继续今天的带学」按钮。涉及 `guide.js` 及 `app.js`/`views.js`/`core.js`/`dojo.js`/`style.css` 的接线。
@@ -77,13 +78,13 @@
 - `tools/dojo-test.cjs`：**37/37 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖考程 3 科/10 时间线/8 步骤、计算输入校验与进度、案例揭示与自评、论文 18 选题/模板/保存/刷新持久化/自检、锦囊 123 节/详情/上一下一、**知识锦囊搜索：搜索框存在、搜“挣值”匹配≥2 且<123 并显示匹配数、无结果空态、清空恢复 123**、六个标签在移动端无横向溢出）。
 - `tools/know-test.cjs`：**42/42 PASS**、0 报错（file:// 直开；校验 123 节/868 要点/65 口诀/341 易错/25 章、三张新卡 2.1.1 / 17.6 / 22.3.2 的标题·要点数·口诀·易错·资料页码·关键内容渲染、**v0.10 练本章 5 题：按钮存在且指向第 2 章、进入 5 题 quiz（第2章 · 5 题快速练 / 随堂练习 / 1 / 5）、全对结算 100%、返回演武堂**、移动端无横向溢出与按钮 44px 高）。
 - `tools/trend-test.cjs`：**24/24 PASS**、console/page errors 为空（file:// 直开；造 1 条 8 天前记录验证窗口排除、today 两条 5/10+3/5=15、yesterday 4/10、3 天前 exam.history 30/75：7 列/今日高亮/柱高 20%-13%-100%/周汇总「做题 100 题 · 答对 42 题 · 正确率 42% · 学了 3 天」/title/列表 5 行含 8 天前/空存档无趋势卡/移动端 390×844 无溢出）。
-- `tools/review-test.cjs`：**15/15 PASS**、0 报错（file:// 直开；随堂小测 20 题造 10 对/5 错/5 未答：结果页折叠回顾 10 条、5 错+5 未答、第 11 题排最前、题干/答案/解析/标记与存档一致、`lastResult.review` 长度 20、刷新后试炼场「上次成绩」可再进逐题解析、移动端 390×844 无溢出、全对显示「全对，本次没有错题。」且不显示回顾）。
+- `tools/review-test.cjs`：**23/23 PASS**、0 报错（file:// 直开；随堂小测 20 题造 10 对/5 错/5 未答：结果页折叠回顾 10 条、5 错+5 未答、第 11 题排最前、题干/答案/解析/标记与存档一致、`lastResult.review` 长度 20、刷新后试炼场「上次成绩」可再进逐题解析、移动端 390×844 无溢出、全对显示「全对，本次没有错题。」且不显示错题回顾；**v0.15 全部题目解析**：入口「全部题目解析（20 题）· 含答对题目」默认折叠、展开 20 条、10 条答对（`.eall-right`）+10 条错/未答（`.eall-wrong`）、第 1 题标记答对且含答案与解析、顺序/题干/标记与存档一致、移动端全长 20 条无溢出、全对时仍可看全部 20 条答对且无错题标记）。
 - `tools/exam-retry-test.cjs`：**14/14 PASS**、0 报错（file:// 直开；小测 10 对/5 错/5 未答：无成绩时无按钮、结果页按钮文案与位置、点击进入 10 题错题重练且全部来自本次错题+未答、replay=examretry、全部答对总结页 100%、再来一次回同一组题、刷新后入口与按钮仍可用、移动端 390 按钮可见无溢出、全对时无按钮）。
 - `tools/guide-test.cjs`：**36/36 PASS**、0 报错（file:// 直开；首页带学卡→4 步全流程：读考点→点「我读懂了」→5 题带学（含「不会，直接看解析」）→错题重练→每日一题→4/4 完成；刷新持久化；改旧日期自动重置；移动端 390×844 无横向溢出、按钮≥44px）。
 - `tools/itto-test.cjs`：**78/78 PASS**、0 报错（file:// 直开；桌面 1280×900 + 手机 390×844；覆盖 10 域 49 过程与子项数据校验、238 条定义全覆盖校验（所有唯一条目都有定义）、因果解释数据 49 过程/667 条 why/49 段 logic 校验、环形图 10 节点、领域流程链、三列 ITTO、主条目/子项（焦点小组、需求文件、项目章程、数据分析、矩阵型、干系人分析）关联弹窗及定义显示、**过程详情“为什么”逻辑块、每个条目 why 行、干系人分析弹窗里 2 个关联过程各自的 why 行**、弹窗内过程跳转（定义范围、实施采购）、搜索 风险登记册/识别风险、已看进度与刷新持久化、移动端 why/定义块与无横向溢出）。
 - 官方子集 `ga verify --only launch,render,input`：**PASS**（loads, API complete, no errors / drawn and alive on supported platforms / pointer on "opt-0", state changed; all 5 actions clickable）；报告 `qa/subsets/launch-render-input/verification.json`，截图 `qa/shots/opening-1280x800-zh-CN.png`、`opening-390x844-zh-CN.png`。
-- 当前构建摘要与预览/侍服一致：`sha256:0c6d1811…746c`（serve 31924 与新 preview 62998 已重启为 v0.14 快照；e2e-full 65/65 在最新构建上跑通；远端 Node 测试 dojo 11 / coach 14 / combo 8 / sync 10 仍通过）。
-- `tools/online-guide-check.cjs`：**35/35 PASS**（含 v0.9 搜索筛选/清空、v0.10 练本章 5 题、v0.11 错题本/收藏夹按章筛选与清空、v0.13 考试结果逐题解析回顾、**v0.14 重做错题（含未答）进入错题重练**断言；本地 serve 与官方预览 62998 各已跑通，consoleErrors []、badHttp []；push 后 GitHub Pages 线上再跑一遍）。
+- 当前构建摘要与预览/侍服一致：`sha256:94bc611e…516b`（serve 31924 与新 preview 58156 已重启为 v0.15 快照；e2e-full 65/65 在最新构建上跑通；远端 Node 测试 dojo 11 / coach 14 / combo 8 / sync 10 仍通过）。
+- `tools/online-guide-check.cjs`：**37/37 PASS**（含 v0.9 搜索筛选/清空、v0.10 练本章 5 题、v0.11 错题本/收藏夹按章筛选与清空、v0.13 考试结果逐题解析回顾、v0.14 重做错题（含未答）进入错题重练、**v0.15 全部题目解析入口与 20 条状态标记**断言；本地 serve 与官方预览 58156 各已跑通，consoleErrors []、badHttp []；push 后 GitHub Pages 线上再跑一遍）。
 
 **未完成 / 未验证（如实披露）：**
 - **完整 `ga verify` 未通过、也未在最新构建上重跑**：更早的完整运行在 i18n、feel、a11y、onboarding、readability、copy、firstlook、ux、notext、anim、art、world、outcome、difficulty、coverage、groundTruth、env、mastery 等套件失败，controls/audio 未跑，原因是这些套件面向固定视口、零滚动的游戏（要求单屏无滚动、全文字号≥18px、随机玩家胜率≤5% 且胜利至少 20 步、需 headless 规则内核与训练环境契约等），与长页面刷题应用不匹配；本轮没有修这些项，只做了 launch/render/input 子集验证与自测。`qa/verification.json` 与 `qa/subsets/…/verification.json` 请以最新文件为准。
