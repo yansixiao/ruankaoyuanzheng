@@ -133,6 +133,8 @@ function dailyCardHTML() {
       '<span class="letter">' + (LETTERS[i] || (i + 1)) + '</span><span class="opt-text">' + esc(text) + '</span>' + mark + '</button>';
   }).join('');
 
+  const dFav = !!save.fav[q.id];
+  const dFavBtn = '<button class="btn btn-sm quiz-fav-btn ' + (dFav ? 'btn-primary' : 'btn-paper') + '" data-act="quiz-fav" data-id="' + q.id + '" aria-pressed="' + (dFav ? 'true' : 'false') + '">' + icon('star') + ' ' + (dFav ? '已收藏（点击取消）' : '收藏本题') + '</button>';
   let foot;
   if (answered) {
     let note;
@@ -140,11 +142,11 @@ function dailyCardHTML() {
     else if (ga.result === 'right') note = '<span class="result-note ok">' + icon('check') + ' 回答正确 · 今日连对 ' + (save.daily.date === todayKey() ? (save.daily.streak || 0) : 0) + ' 天</span>';
     else note = '<span class="result-note bad">' + icon('x') + ' 回答错误 · 已收入错题本</span>';
     foot = '<div class="daily-foot">' + note +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-paper btn-sm" data-act="ga-reset" data-ga-ui="restart">' + icon('refresh') + ' 换一题</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + dFavBtn + '<button class="btn btn-paper btn-sm" data-act="ga-reset" data-ga-ui="restart">' + icon('refresh') + ' 换一题</button>' +
       '<button class="btn btn-primary btn-sm" data-act="open-chapter" data-id="' + q.c + '">' + (c.n > 0 ? '去第 ' + c.n + ' 章闯关' : '去「' + esc(c.title) + '」闯关') + ' ' + icon('chevronRight') + '</button></div></div>';
   } else {
     foot = '<div class="daily-foot"><span style="font-size:12px;color:#8a7758">答错会自动收进错题本并显示解析；键盘 1-4 或 A-D 也能作答。</span>' +
-      '<button class="btn btn-paper btn-sm" data-act="ga-skip" data-ga-action="skip">' + icon('refresh') + ' 跳过本题</button></div>';
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' + dFavBtn + '<button class="btn btn-paper btn-sm" data-act="ga-skip" data-ga-action="skip">' + icon('refresh') + ' 跳过本题</button></div></div>';
   }
   const explain = answered ? coachExplainHTML(q, ga.picked) : '';
   return '<section class="daily-card paper" aria-label="每日一题">' +

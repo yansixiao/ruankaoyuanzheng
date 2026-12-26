@@ -1,0 +1,17 @@
+PASS 首页每日一题出现收藏按钮 — n=1
+PASS 初始文案为 收藏本题 且 aria-pressed=false — 收藏本题
+PASS 点击后变为 已收藏 且 aria-pressed=true — 已收藏（点击取消）
+PASS 收藏写入存档 save.fav[qid] — qid=9512
+PASS 点击收藏不改变 GA 每日一题状态 — {"seed":4188727541,"qid":9512,"picked":null,"skipped":false,"status":"playing"}
+PASS 弹出收藏提示 — 已收藏到收藏夹
+PASS 刷新后收藏状态保持 — 已收藏（点击取消）
+PASS 再点一次取消收藏并写回存档 — 收藏本题
+PASS 作答后收藏状态保持（按钮仍已收藏）
+PASS 作答后解析/结果出现
+PASS 换一题后按钮状态与存档一致 — newQid=9928
+PASS 移动端收藏按钮可见且不溢出 — {"sw":390,"cw":390,"w":106,"h":40}
+PASS 移动端点击可收藏
+PASS 无 console/page 报错 — 
+
+=== SUMMARY ===
+14/14 checks passed, errors=0
