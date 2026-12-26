@@ -568,12 +568,12 @@ function summaryHTML() {
     const a = s.answers[q.id];
     if (!a || !a.c) review.push({ q, a: a || null });
   }
-  const shownReview = review.slice(0, 8);
-  const reviewHTML = shownReview.map((it, i) => {
+  const shownReview = review;
+  const reviewHTML = '<div class="wm-list">' + shownReview.map((it, i) => {
     const q = it.q;
     const yours = it.a ? ('你的答案：' + (LETTERS[it.a.p] || '?') + '. ' + esc(q.o[it.a.p] || '')) : '未作答';
-    return '<div class="wm-item"><div>' + (i + 1) + '. ' + esc(q.q) + '</div><div><b>正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</b></div><div>' + yours + '</div></div>';
-  }).join('');
+    return '<div class="wm-item"><div class="wm-q">' + (i + 1) + '. ' + esc(q.q) + '</div><div class="wm-yours">' + yours + '</div><div class="wm-right"><b>正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</b></div><div class="wm-ex">' + esc(q.e || '本题暂无解析。') + '</div></div>';
+  }).join('') + '</div>';
   const wrongOnly = review.filter((it) => it.a).length;
 
   const origin = ui.origin || 'home';
@@ -599,7 +599,7 @@ function summaryHTML() {
       (s.maxCombo >= 3 ? '<span class="reward-chip">' + icon('bolt') + ' 最高连对 ' + s.maxCombo + '</span>' : '') +
     '</div>' + achRow +
     (review.length ? '<details class="wrong-mini" open><summary>错题与未答回顾（' + review.length + ' 题）' + (wrongOnly ? ' · 错题已收入错题本' : '') + '</summary>' + reviewHTML +
-      (review.length > 8 ? '<div class="wm-item">还有 ' + (review.length - 8) + ' 题，这里只列前 8 题。</div>' : '') + '</details>' : '') +
+      '</details>' : '') +
     '<div class="summary-actions">' +
       (s.mode === 'guide' || s.mode === 'guidewrong' ? '<button class="btn btn-primary" data-act="summary-guide">' + icon('arrowRight') + ' 继续今天的带学</button>' : '') +
       '<button class="btn ' + (s.mode === 'guide' || s.mode === 'guidewrong' ? 'btn-paper' : 'btn-primary') + '" data-act="summary-retry">' + icon('refresh') + ' 再来一次</button>' +

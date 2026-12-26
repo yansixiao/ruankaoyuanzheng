@@ -505,6 +505,8 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .wrong-mini summary { cursor: pointer; color: #6d5a3e; font-size: 13px; padding: 6px 0; font-weight: 700; }
 .wrong-mini .wm-item { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .45); border: 1px solid rgba(120, 90, 40, .12); margin-bottom: 8px; font-size: 12.5px; color: #4c4130; line-height: 1.7; }
 .wrong-mini .wm-item b { color: #2e8f62; }
+.wrong-mini .wm-list { max-height: 460px; overflow: auto; padding-right: 4px; }
+.wrong-mini .wm-ex { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(120, 90, 40, .2); color: #5a4c37; white-space: pre-wrap; }
 
 /* ---------- 修炼 ---------- */
 .overview-strip { display: grid; grid-template-columns: 1.25fr repeat(4, 1fr); gap: 12px; }
@@ -1415,3 +1417,5 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .exam-all .eall-list { max-height: 360px; }
   .eall-item { font-size: 12.5px; padding: 10px 12px; }
 }
+
+@media (max-width:760px){ .wrong-mini .wm-list { max-height: 360px; } }
