@@ -1419,3 +1419,12 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
 }
 
 @media (max-width:760px){ .wrong-mini .wm-list { max-height: 360px; } }
+
+
+/* ===== v0.17 答题页收藏按钮 ===== */
+.quiz-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.quiz-fav-btn { min-height: 40px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .quiz-actions { width: 100%; justify-content: stretch; }
+  .quiz-actions .quiz-fav-btn { flex: 1 1 100%; }
+}

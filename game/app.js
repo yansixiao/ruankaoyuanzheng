@@ -1035,6 +1035,20 @@ document.addEventListener('click', function (e) {
       render();
       break;
     }
+    case 'quiz-fav': {
+      const id = Number(el.dataset.id);
+      if (!QUESTION_BY_ID.has(id)) break;
+      if (save.fav[id]) delete save.fav[id];
+      else save.fav[id] = Date.now();
+      persist();
+      sfx('click');
+      const on = !!save.fav[id];
+      el.className = 'btn btn-sm quiz-fav-btn ' + (on ? 'btn-primary' : 'btn-paper');
+      el.innerHTML = icon('star') + ' ' + (on ? '已收藏（点击取消）' : '收藏本题');
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      toast(on ? '已收藏到收藏夹' : '已取消收藏', 'good', 'star');
+      break;
+    }
     case 'load-more': {
       const k = el.dataset.kind === 'fav' ? 'fav' : 'wrong';
       ui.limits[k] = (ui.limits[k] || 20) + 20;

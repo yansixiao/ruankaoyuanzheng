@@ -491,6 +491,8 @@ function quizHTML() {
   const nextLabel = session.idx === total - 1 ? '查看结算' : '下一题';
   const hintText = answered ? '' : (session.maxHearts > 0 ? '答错会失去 1 心' : '选择答案后立即显示对错与解析');
   const keyHint = answered ? (session.idx === total - 1 ? 'Enter / 空格 查看结算' : 'Enter / 空格 下一题') : '键盘 1-4 或 A-D 作答';
+  const isFav = !!save.fav[q.id];
+  const favBtn = '<button class="btn btn-sm quiz-fav-btn ' + (isFav ? 'btn-primary' : 'btn-paper') + '" data-act="quiz-fav" data-id="' + q.id + '" aria-pressed="' + (isFav ? 'true' : 'false') + '">' + icon('star') + ' ' + (isFav ? '已收藏（点击取消）' : '收藏本题') + '</button>';
 
   return '<div class="quiz-shell">' +
     '<div class="quiz-topbar">' +
@@ -509,7 +511,8 @@ function quizHTML() {
       hint + explain +
       '<div class="quiz-bottom">' +
         '<div class="left">' + quizItemsHTML() + '<span class="key-hint">' + keyHint + '</span></div>' +
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+        '<div class="quiz-actions">' +
+          favBtn +
           (answered ? '<button class="btn btn-primary btn-next" data-act="next-q">' + nextLabel + ' ' + icon('arrowRight') + '</button>' : '<button class="btn btn-paper btn-next" data-act="answer-giveup">不会，直接看解析</button>') +
         '</div>' +
       '</div>' +
