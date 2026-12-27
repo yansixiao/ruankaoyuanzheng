@@ -1428,3 +1428,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .quiz-actions { width: 100%; justify-content: stretch; }
   .quiz-actions .quiz-fav-btn { flex: 1 1 100%; }
 }
+
+/* v0.19 修炼错题本/收藏夹关键词搜索 */
+.q-searchrow { margin-top: 10px; margin-bottom: 8px; }
+.q-searchrow .dojo-input { height: 42px; font-size: 15px; }

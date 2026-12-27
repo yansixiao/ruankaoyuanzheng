@@ -214,6 +214,16 @@ function masteryListHTML() {
   return '<div class="mastery-list">' + rows + '</div><p class="muted" style="font-size:12px;margin-top:12px">点击任一章节可查看详情、闯关或挑战首领。第 21 章为计算专题提示，不在可作答章节内。</p>';
 }
 
+function practiceQueryTokens(query) {
+  return String(query || '').toLowerCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+}
+function practiceMatchesQuery(q, tokens) {
+  if (!tokens || !tokens.length) return true;
+  const c = CH_BY_ID.get(q.c) || {};
+  const hay = [q.q, (q.o || []).join(' '), q.e || '', c.title || '', c.full || ''].join(' ').toLowerCase();
+  return tokens.every((t) => hay.indexOf(t) >= 0);
+}
+
 function questionListHTML(kind) {
   const isWrong = kind === 'wrong';
   const ids = isWrong
@@ -232,16 +242,26 @@ function questionListHTML(kind) {
   const chapters = Object.keys(counts).map(Number).filter((cid) => CH_BY_ID.has(cid)).sort((a, b) => (CH_BY_ID.get(a).n || 0) - (CH_BY_ID.get(b).n || 0));
   let active = ui.qFilter ? String(ui.qFilter) : '';
   if (active && !chapters.some((cid) => String(cid) === active)) active = '';
-  const filtered = active ? ids.filter((id) => String(QUESTION_BY_ID.get(id).c) === active) : ids;
+  const queryRaw = String(ui.qSearch || '').trim();
+  const tokens = practiceQueryTokens(queryRaw);
+  const byChapter = active ? ids.filter((id) => String(QUESTION_BY_ID.get(id).c) === active) : ids;
+  const filtered = tokens.length ? byChapter.filter((id) => practiceMatchesQuery(QUESTION_BY_ID.get(id), tokens)) : byChapter;
   const shown = filtered.slice(0, limit);
   const activeCh = active ? CH_BY_ID.get(Number(active)) : null;
-  const sub = baseSub + (activeCh ? ' · 当前只看 ' + chapterLabel(activeCh) : '');
+  const sub = baseSub + (activeCh ? ' · 当前只看 ' + chapterLabel(activeCh) : '') + (queryRaw ? ' · 搜索「' + esc(queryRaw) + '」匹配 ' + filtered.length + ' 题' : '');
+  const searchRow = '<div class="itto-searchrow know-searchrow q-searchrow">' +
+    '<input id="q-search" class="dojo-input" type="search" placeholder="搜题干 / 选项 / 解析，如：挣值、关键路径" value="' + esc(queryRaw) + '" autocomplete="off">' +
+    '<button class="btn btn-paper btn-sm" data-act="q-search">搜索</button>' +
+    (queryRaw ? '<button class="btn btn-ghost btn-sm" data-act="q-clear">清空</button>' : '') +
+  '</div>';
   const filterRow = chapters.length >= 2
     ? '<div class="q-filter-row"><span class="qf-label">按章节筛选</span>' +
       '<button class="qf-chip ' + (active ? '' : 'active') + '" data-act="q-filter" data-cid="">全部 <b>' + ids.length + '</b></button>' +
       chapters.map((cid) => '<button class="qf-chip ' + (active === String(cid) ? 'active' : '') + '" data-act="q-filter" data-cid="' + cid + '">' + esc(chapterLabel(CH_BY_ID.get(cid))) + ' <b>' + counts[cid] + '</b></button>').join('') +
       '</div>'
     : '';
+  const qAttr = queryRaw ? ' data-q="' + esc(queryRaw) + '"' : '';
+  const practiceLabel = queryRaw ? ('重练匹配 ' + Math.min(20, filtered.length) + ' 题') : ((active ? '重练本章 ' : '随机重练 ') + Math.min(20, filtered.length) + ' 题');
   const items = shown.map((id) => {
     const q = QUESTION_BY_ID.get(id);
     const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项', glyph: '?' };
@@ -257,9 +277,14 @@ function questionListHTML(kind) {
       '<button class="btn btn-ghost btn-sm" data-act="view-question" data-id="' + id + '">' + icon('eye') + ' 看题解</button></div>' +
     '</div>';
   }).join('');
-  return '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + sub + '</div></div>' +
-    '<button class="btn btn-primary btn-sm" data-act="practice-' + kind + '"' + (active ? ' data-cid="' + active + '"' : '') + '>' + icon('refresh') + ' ' + (active ? '重练本章 ' : '随机重练 ') + Math.min(20, filtered.length) + ' 题</button></div>' +
-    filterRow + '<div class="list">' + items + '</div>' +
+  const head = '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + sub + '</div></div>' +
+    (filtered.length ? '<button class="btn btn-primary btn-sm" data-act="practice-' + kind + '"' + (active ? ' data-cid="' + active + '"' : '') + qAttr + '>' + icon('refresh') + ' ' + practiceLabel + '</button>' : '') + '</div>';
+  if (!filtered.length) {
+    return head + searchRow + filterRow +
+      '<div class="panel empty-state"><div class="big">' + icon('search') + '</div><div>' + (queryRaw ? '没有找到匹配「' + esc(queryRaw) + '」的题：换个关键词，或少输几个字。' : (isWrong ? '这一章没有错题。' : '这一章没有收藏的题。')) + '</div>' +
+      ((queryRaw || active) ? '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' + (queryRaw ? '<button class="btn btn-ghost" data-act="q-clear">' + icon('refresh') + ' 清空搜索</button>' : '') + (active ? '<button class="btn btn-ghost" data-act="q-filter" data-cid="">' + icon('refresh') + ' 显示全部章节</button>' : '') + '</div>' : '') + '</div>';
+  }
+  return head + searchRow + filterRow + '<div class="list">' + items + '</div>' +
     (filtered.length > limit ? '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more" data-kind="' + kind + '">加载更多（' + Math.min(limit, filtered.length) + ' / ' + filtered.length + '）</button></div>' : '');
 }
 
