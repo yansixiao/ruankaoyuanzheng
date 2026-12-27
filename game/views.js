@@ -869,7 +869,8 @@ function questionModalHTML(id) {
       coachExplainHTML(q, null) +
       '<div style="color:#7d6d52;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><span>答对 ' + p.r + ' 次</span><span>答错 ' + p.w + ' 次</span><span>连对 ' + p.streak + '</span>' + ((p.streak || 0) >= 2 ? '<span class="tag green">已掌握</span>' : '') + '</div>' +
       '<div class="modal-actions">' +
-        '<button class="btn ' + (fav ? 'btn-paper' : 'btn-primary') + '" data-act="toggle-fav" data-id="' + q.id + '">' + icon('star') + ' ' + (fav ? '取消收藏' : '收藏本题') + '</button>' +
+        '<button class="btn btn-primary" data-act="redo-from-modal" data-id="' + q.id + '">' + icon('refresh') + ' 重做本题</button>' +
+        '<button class="btn btn-paper" data-act="toggle-fav" data-id="' + q.id + '">' + icon('star') + ' ' + (fav ? '取消收藏' : '收藏本题') + '</button>' +
         '<button class="btn btn-paper" data-act="close-modal">关闭</button>' +
       '</div>';
   }
