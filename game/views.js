@@ -275,6 +275,7 @@ function questionListHTML(kind) {
         (p && (p.streak || 0) >= 2 ? '<span class="tag green">已掌握</span>' : '') +
       '</div></div>' +
       '<div class="li-actions"><button class="li-star ' + (save.fav[id] ? 'on' : '') + '" data-act="toggle-fav" data-id="' + id + '" aria-label="收藏">' + icon('star') + '</button>' +
+      '<button class="btn btn-ghost btn-sm" data-act="redo-one" data-id="' + id + '" data-kind="' + kind + '">' + icon('refresh') + ' 重做</button>' +
       '<button class="btn btn-ghost btn-sm" data-act="view-question" data-id="' + id + '">' + icon('eye') + ' 看题解</button></div>' +
     '</div>';
   }).join('');
@@ -586,6 +587,12 @@ function summaryHTML() {
     sealCls = s.win ? 'win' : 'lose';
     title = s.title || '本次错题重练';
     sub = '答对 ' + s.right + ' / ' + total + '，答错的题已进错题本' + ((s.wrong || 0) + unanswered === 0 ? '。这些题已经会了' : '，再回看一遍解析');
+  } else if (s.mode === 'retryone') {
+    seal = s.win ? '完成' : '待续';
+    sealCls = s.win ? 'win' : 'lose';
+    title = s.title || '单题重做';
+    const fromWrong = String(s.title || '').indexOf('错题本') === 0;
+    sub = s.win ? '答对了，这道题已经吃透' + (fromWrong ? '，已从错题本移出' : '') : '答错了，解析已展开；再看一遍解析，或者去错题本找它';
   } else {
     seal = s.win ? '完成' : '待续';
     sealCls = s.win ? 'win' : 'lose';

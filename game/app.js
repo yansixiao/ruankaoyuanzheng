@@ -149,6 +149,18 @@ function startFavPractice(cid, query) {
   });
 }
 
+function startOneQuestion(id, kind) {
+  const q = QUESTION_BY_ID.get(Number(id));
+  if (!q) { toast('这道题暂时找不到，可能已从题库移除', 'info', 'book'); return false; }
+  const isFav = kind === 'fav';
+  return startSession({
+    mode: 'retryone',
+    title: (isFav ? '收藏夹 · ' : '错题本 · ') + '单题重做',
+    qs: [q],
+    replay: { type: 'retryone', id: q.id, kind: isFav ? 'fav' : 'wrong' }
+  });
+}
+
 let dailyTrialCache = { date: '', qs: [] };
 function dailyTrialQuestions() {
   const key = todayKey();
@@ -433,6 +445,7 @@ function retrySession() {
   else if (r.type === 'chapterWrong') ok = startChapterWrong(cid);
   else if (r.type === 'wrong') ok = startWrongPractice(r.cid, r.q);
   else if (r.type === 'fav') ok = startFavPractice(r.cid, r.q);
+  else if (r.type === 'retryone') ok = startOneQuestion(r.id, r.kind);
   else if (r.type === 'dailytrial') ok = startDailyTrial();
   else if (r.type === 'quicktrial') ok = startQuickTrial();
   else if (r.type === 'guide') { ui.origin = 'guide'; guideStartQuiz(); ok = !!session; }
@@ -1017,6 +1030,7 @@ document.addEventListener('click', function (e) {
     case 'start-chapter-wrong': startChapterWrong(el.dataset.id); break;
     case 'practice-wrong': startWrongPractice(el.dataset.cid || null, el.dataset.q || ''); break;
     case 'practice-fav': startFavPractice(el.dataset.cid || null, el.dataset.q || ''); break;
+    case 'redo-one': startOneQuestion(el.dataset.id, el.dataset.kind); break;
     case 'q-filter': {
       ui.qFilter = el.dataset.cid || '';
       ui.limits = { wrong: 20, fav: 20 };
