@@ -18,6 +18,7 @@ function topbarHTML() {
       '<div class="lv-badge" title="Lv.' + lv.level + ' · ' + lv.title + '">' + lv.level + '</div>' +
       '<div class="hud-info"><div class="hud-title">Lv.' + lv.level + ' · ' + lv.title + '</div><div class="xp-bar"><i style="width:' + lv.pct + '%"></i></div></div>' +
       '<div class="coin-chip" title="铜钱">' + icon('coin') + '<span>' + (save.coins || 0) + '</span></div>' +
+      '<button class="icon-btn" data-act="open-gsearch" aria-label="全局搜索" title="全局搜索（题库/考点/ITTO/计算/案例/论文）">' + icon('search') + '</button>' +
       '<button class="icon-btn" data-act="toggle-sound" aria-label="' + (save.settings.sound ? '关闭音效' : '开启音效') + '">' + icon(save.settings.sound ? 'sound' : 'mute') + '</button>' +
     '</div>' +
   '</div>';
@@ -880,6 +881,7 @@ function modalHTML() {
     return c ? chapterModalHTML(c) : '';
   }
   if (m.type === 'question') return questionModalHTML(m.id);
+  if (m.type === 'gsearch') return gsearchHTML();
   if (m.type === 'itto-assoc') return ittoAssocHTML(m);
   if (m.type === 'confirm-leave') {
     return dialogHTML('离开这次练习？', '离开后当前这场练习的进度不会保留；已作答的题目仍会计入进度和错题本。', '',

@@ -1,0 +1,37 @@
+PASS 顶栏有全局搜索按钮
+PASS 搜索弹窗打开
+PASS 输入框自动聚焦
+PASS 初始显示常用词提示
+PASS 点常用词填入并出结果
+PASS 常用词点击后焦点在输入框
+PASS 挣值命中 题库+知识锦囊+计算 等 3 组以上 — 题库
+68 条 · 显示前 8 条 | 知识锦囊
+4 条 | 计算演武
+3 条 | 论文工坊
+2 条
+PASS 结果显示总数
+PASS 题库结果有可点条目
+PASS 点题库结果打开题目解析弹窗
+PASS 题目弹窗 id 正确 — q=8692
+PASS 关闭后不残留搜索弹窗
+PASS 干系人命中最强 ITTO 分组
+PASS 点 ITTO 结果跳到 ITTO 过程详情 — 项目范围管理 · 规划过程组
+PASS 双代号命中计算演武
+PASS 点计算结果打开计算专题
+PASS 项目风险管理命中案例 — N=1
+PASS 点案例结果打开案例章节
+PASS 信息与信息化命中知识锦囊
+PASS 点知识结果打开考点详情
+PASS 不确定性绩效域命中论文工坊
+PASS 点论文结果打开论文选题页
+PASS 无结果显示空态
+PASS Esc 关闭搜索弹窗
+PASS Enter 搜索出结果
+PASS 关闭按钮关闭搜索弹窗
+PASS 移动端搜索弹窗不溢出 — {"sw":390,"cw":390,"modal":370}
+PASS 移动端有可点结果
+PASS 移动端点题库结果能开解析
+PASS 无 console/page 报错
+
+=== SUMMARY ===
+30/30 checks passed, errors=0

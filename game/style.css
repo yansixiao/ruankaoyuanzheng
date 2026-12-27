@@ -1432,3 +1432,30 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
 /* v0.19 修炼错题本/收藏夹关键词搜索 */
 .q-searchrow { margin-top: 10px; margin-bottom: 8px; }
 .q-searchrow .dojo-input { height: 42px; font-size: 15px; }
+
+/* v0.20 全局搜索 */
+.gs-modal .modal-body { padding-top: 14px; }
+.gs-searchrow { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+.gs-input { flex:1; min-width:0; height:44px; border-radius:12px; border:1px solid rgba(120,90,40,.35); background:#fffaf0; padding:0 14px; font-size:15px; color:#3a2f1f; }
+.gs-input:focus { outline:2px solid #c8a15f; outline-offset:1px; }
+.gs-results { min-height:90px; max-height:52vh; overflow:auto; padding-right:4px; }
+.gs-sum { font-size:12px; color:#8a7a5c; margin:0 2px 8px; }
+.gs-empty { padding:18px 6px; color:#7d6d52; font-size:14px; line-height:1.8; }
+.gs-group { margin-bottom:14px; }
+.gs-group-head { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600; color:#8a6d3b; margin:0 0 6px; }
+.gs-group-head small { font-weight:400; color:#9a8a6d; font-size:12px; }
+.gs-item { display:block; width:100%; text-align:left; border:1px solid rgba(120,90,40,.2); background:#fffdf7; border-radius:10px; padding:10px 12px; margin-bottom:6px; cursor:pointer; font:inherit; color:#3a2f1f; }
+.gs-item:hover, .gs-item:focus-visible { border-color:#c8a15f; background:#fff8e7; outline:none; }
+.gs-item b { display:block; font-size:14px; font-weight:600; margin-bottom:3px; line-height:1.5; }
+.gs-item span { display:block; font-size:12px; color:#7d6d52; line-height:1.6; }
+.gs-item em { font-style:normal; color:#b48a45; font-size:12px; margin-right:6px; font-weight:500; }
+.gs-hint { font-size:13px; color:#7d6d52; line-height:1.9; padding:6px 2px; }
+.gs-hint-title { font-weight:600; color:#6b5426; margin-bottom:4px; }
+.gs-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.gs-tag { border:1px solid rgba(120,90,40,.3); background:#fff8e7; color:#8a6d3b; border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer; font-family:inherit; min-height:36px; }
+.gs-tag:hover { background:#f7ebd0; }
+@media (max-width:760px){
+  .gs-results { max-height:46vh; }
+  .gs-input { font-size:16px; }
+  .gs-item b { font-size:13px; }
+}

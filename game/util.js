@@ -111,6 +111,7 @@ function chapterLabel(c) {
 
 /* ================= 图标 ================= */
 const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/>',
   home: '<path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   practice: '<path d="M4 6.2C4 4.98 4.98 4 6.2 4H20v14.5H6.2C4.98 18.5 4 19.4 4 20.5z"/><path d="M4 6.2v14.3"/><path d="M8 8.5h8M8 12h6"/>',
