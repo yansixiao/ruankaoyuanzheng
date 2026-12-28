@@ -758,6 +758,7 @@ function examResultHTML() {
       '<div class="sum-cell"><b>' + r.unanswered + '</b><small>未答</small></div>' +
       '<div class="sum-cell"><b>' + r.pct + '%</b><small>正确率</small></div>' +
     '</div>' +
+    (r.unanswered ? '<div class="exam-unans-note">' + icon('info') + ' 未答的 ' + r.unanswered + ' 题已收入错题本，可点「重做错题」连未答一起练。</div>' : '') +
     '<div class="rewards-row"><span class="reward-chip">' + icon('bolt') + ' +' + (r.xpGain || 0) + ' 阅历</span><span class="reward-chip">' + icon('coin') + ' +' + (r.coinGain || 0) + ' 铜钱</span></div>' +
     achRow +
     '<div class="hr" style="margin:20px 0"></div>' +
@@ -766,7 +767,7 @@ function examResultHTML() {
     '<div class="summary-actions">' +
       (reviewList.length ? '<button class="btn btn-primary" data-act="exam-retry-wrong" title="重做本次答错与未答的 ' + reviewList.length + ' 题">' + icon('refresh') + ' 重做错题 ' + reviewList.length + ' 题</button>' : '') +
       '<button class="btn ' + (reviewList.length ? 'btn-paper' : 'btn-primary') + '" data-act="go" data-view="trials">' + icon('arrowLeft') + ' 返回试炼场</button>' +
-      ((r.wrong || r.unanswered) ? '<button class="btn btn-paper" data-act="go" data-view="practice" data-tab="wrong">' + icon('book') + ' 去错题本（' + (r.wrong || 0) + '）</button>' : '') +
+      ((r.wrong || r.unanswered) ? '<button class="btn btn-paper" data-act="go" data-view="practice" data-tab="wrong">' + icon('book') + ' 去错题本（' + reviewList.length + '）</button>' : '') +
       '<button class="btn btn-paper" data-act="start-exam" data-mode="' + r.mode + '">' + icon('refresh') + ' 再考一次</button>' +
     '</div>' +
   '</div></div>';
@@ -905,7 +906,7 @@ function modalHTML() {
     const total = exam ? exam.qs.length : 0;
     const marked = exam ? Object.keys(exam.flagged || {}).length : 0;
     const un = total - ans;
-    return dialogHTML('确认交卷？', '已答 ' + ans + ' 题，未答 ' + un + ' 题' + (marked ? '，标记 ' + marked + ' 题' : '') + '。交卷后不能修改答案。', '',
+    return dialogHTML('确认交卷？', '已答 ' + ans + ' 题，未答 ' + un + ' 题' + (marked ? '，标记 ' + marked + ' 题' : '') + '。' + (un ? '交卷后未答的 ' + un + ' 题会自动收入错题本，答案不能修改。' : '交卷后不能修改答案。'), '',
       '<button class="btn btn-paper" data-act="close-modal">继续答题</button><button class="btn btn-primary" data-act="confirm-submit">' + icon('check') + ' 确认交卷</button>');
   }
   if (m.type === 'confirm-discard-exam') {

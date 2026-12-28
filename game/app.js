@@ -718,6 +718,9 @@ function submitExam(auto) {
       wrongIds.push(q.id);
     } else {
       unanswered++;
+      const oldW = save.wrong[q.id];
+      save.wrong[q.id] = { n: ((oldW && oldW.n) || 0) + 1, last: now };
+      if (save.progress[q.id]) save.progress[q.id].streak = 0;
     }
   }
 
