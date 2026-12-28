@@ -1,0 +1,23 @@
+resume-test 21/21 PASS
+PASS 初始没有续做横幅
+PASS 答完一题后存档写入 quizActive
+PASS 答题页不显示续做横幅
+PASS 刷新后首页出现续做横幅
+PASS 横幅显示章节与进度
+PASS 继续练习回到第 2 题
+PASS 继续练习保留题序、已答与答对数
+PASS 二次刷新仍在第 3 题
+PASS 二次继续保留 2 题已答
+PASS 确认离开后横幅不显示
+PASS 确认离开后存档 quizActive 清空
+PASS 离开后刷新也没有横幅
+PASS 放弃续做弹确认框
+PASS 确认放弃后横幅消失且存档清空
+PASS 首领战刷新后出现续做横幅
+PASS 首领战恢复保留 Boss 血量/心数/进度
+PASS 过期限时练习不显示续做横幅且自动清理
+PASS 带学会话不写入续做存档
+PASS 刷新后没有带学的续做横幅
+PASS 移动端续做横幅不横向溢出且按钮够大
+PASS 移动端点继续练习进入答题
+errors: 0

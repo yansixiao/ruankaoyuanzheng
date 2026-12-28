@@ -909,6 +909,10 @@ function modalHTML() {
     return dialogHTML('确认交卷？', '已答 ' + ans + ' 题，未答 ' + un + ' 题' + (marked ? '，标记 ' + marked + ' 题' : '') + '。' + (un ? '交卷后未答的 ' + un + ' 题会自动收入错题本，答案不能修改。' : '交卷后不能修改答案。'), '',
       '<button class="btn btn-paper" data-act="close-modal">继续答题</button><button class="btn btn-primary" data-act="confirm-submit">' + icon('check') + ' 确认交卷</button>');
   }
+  if (m.type === 'confirm-quiz-discard') {
+    return dialogHTML('放弃上次的练习？', '这场练习的作答进度会被丢弃；已经答过的题仍计入已答、错题本和收藏。', '',
+      '<button class="btn btn-paper" data-act="close-modal">保留练习</button><button class="btn btn-danger" data-act="do-discard-quiz">放弃练习</button>');
+  }
   if (m.type === 'confirm-discard-exam') {
     return dialogHTML('放弃这场考试？', '本场考试不会记入成绩，作答内容将被丢弃。', '',
       '<button class="btn btn-paper" data-act="close-modal">保留考试</button><button class="btn btn-danger" data-act="do-discard-exam">放弃考试</button>');
@@ -976,6 +980,20 @@ function closeModal() {
   renderModal();
 }
 
+/* v0.24 未完成练习的续做横幅：刷新/关闭后在任意非答题页可见 */
+function resumeBannerHTML() {
+  const a = save && save.quizActive;
+  if (!a || !Array.isArray(a.qids) || !a.qids.length) return '';
+  const total = a.qids.length;
+  const at = Math.min(total, Math.max(1, (Number(a.idx) || 0) + 1));
+  const names = { chapter: '章节闯关', boss: '首领战', all: '全章刷题', chapterWrong: '错题重练', wrong: '错题本重练', fav: '收藏夹重练', retryone: '单题重做', dailytrial: '每日一练', quicktrial: '限时刷题', knowpractice: '随堂练习', examretry: '小测错题重练' };
+  const label = names[a.mode] || (typeof MODE_LABEL !== 'undefined' && MODE_LABEL[a.mode]) || '练习';
+  return '<div class="panel resume-quiz-banner"><span class="rqb-ic">' + icon('clock') + '</span>' +
+    '<div class="rqb-text"><b>上次的练习还没做完</b><small>' + esc(a.title || label) + ' · 进行到第 ' + at + ' / ' + total + ' 题</small></div>' +
+    '<div class="rqb-actions"><button class="btn btn-primary btn-sm" data-act="resume-quiz">' + icon('arrowRight') + ' 继续练习</button>' +
+    '<button class="btn btn-paper btn-sm" data-act="discard-quiz">' + icon('x') + ' 放弃</button></div></div>';
+}
+
 /* ================= 渲染入口 ================= */
 function render() {
   const tb = document.getElementById('topbar');
@@ -993,6 +1011,7 @@ function render() {
     else if (view === 'guide') html = guideHTML();
     else if (view === 'coach') html = coachHTML();
     else html = homeHTML();
+    if (view !== 'quiz' && view !== 'exam' && view !== 'examResult') html = resumeBannerHTML() + html;
     sc.innerHTML = html;
   }
   const bn = document.getElementById('bottom-nav');

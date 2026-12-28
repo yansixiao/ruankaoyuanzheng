@@ -6,6 +6,103 @@ function chapterPool(cid) {
   return (CH_QS.get(Number(cid)) || []).slice();
 }
 
+/* ===== 未完成练习会话的保存与恢复（v0.24） ===== */
+function syncQuizActive() {
+  if (!session || session.finished) { save.quizActive = null; return; }
+  if (session.mode === 'guide' || session.mode === 'guidewrong') return;
+  save.quizActive = {
+    mode: session.mode,
+    title: session.title,
+    qids: session.qs.map((q) => q.id),
+    idx: session.idx,
+    answers: session.answers,
+    picked: session.picked,
+    revealed: session.revealed,
+    hearts: session.hearts,
+    maxHearts: session.maxHearts,
+    bossHp: session.bossHp,
+    maxBossHp: session.maxBossHp,
+    bossName: session.bossName,
+    bossHit: session.bossHit,
+    combo: session.combo,
+    maxCombo: session.maxCombo,
+    right: session.right,
+    wrong: session.wrong,
+    eliminated: (session.eliminated || []).slice(),
+    hint: session.hint,
+    chapterId: session.chapterId,
+    gained: { xp: session.gained.xp, coins: session.gained.coins },
+    deadline: session.deadline,
+    timedSec: session.timedSec,
+    startedAt: session.startedAt,
+    replay: session.replay,
+    achUnlocked: (session.achUnlocked || []).slice(),
+    reviveUsed: session.reviveUsed,
+    firstBossKill: session.firstBossKill,
+    origin: session.origin || ui.origin || 'home',
+    updatedAt: Date.now()
+  };
+}
+
+function hydrateQuizActive() {
+  const a = save.quizActive;
+  if (!a || !Array.isArray(a.qids) || !a.qids.length) return false;
+  if (a.deadline && Date.now() > a.deadline) {
+    save.quizActive = null;
+    persist();
+    toast('上次的限时练习已超时，进度已清空', 'info', 'clock');
+    return false;
+  }
+  const qs = [];
+  for (const id of a.qids) {
+    const q = QUESTION_BY_ID.get(Number(id));
+    if (!q) { save.quizActive = null; persist(); return false; }
+    qs.push(q);
+  }
+  session = {
+    mode: a.mode,
+    title: a.title,
+    qs: qs,
+    idx: Math.min(a.idx, qs.length - 1),
+    answers: Object.assign({}, a.answers),
+    picked: a.picked,
+    revealed: !!a.revealed,
+    hearts: a.hearts,
+    maxHearts: a.maxHearts,
+    bossHp: a.bossHp,
+    maxBossHp: a.maxBossHp,
+    bossName: a.bossName,
+    bossHit: !!a.bossHit,
+    combo: a.combo,
+    maxCombo: a.maxCombo,
+    right: a.right,
+    wrong: a.wrong,
+    eliminated: (a.eliminated || []).slice(),
+    hint: a.hint,
+    chapterId: a.chapterId,
+    gained: { xp: a.gained.xp, coins: a.gained.coins },
+    deadline: a.deadline,
+    timedSec: a.timedSec,
+    startedAt: a.startedAt,
+    finished: false,
+    win: false,
+    stars: 0,
+    reason: '',
+    replay: a.replay || { type: a.mode, cid: a.chapterId },
+    achUnlocked: (a.achUnlocked || []).slice(),
+    reviveUsed: !!a.reviveUsed,
+    firstBossKill: !!a.firstBossKill,
+    origin: a.origin || 'home'
+  };
+  ui.origin = session.origin;
+  view = 'quiz';
+  ui.modal = null;
+  closeModal();
+  render();
+  scrollTop();
+  return true;
+}
+
 function startSession(opts) {
   if (!opts || !opts.qs || !opts.qs.length) {
     toast('没有可用的题目', 'bad', 'x');
@@ -46,10 +143,13 @@ function startSession(opts) {
     replay: opts.replay || { type: opts.mode, cid: opts.chapterId != null ? opts.chapterId : null },
     achUnlocked: [],
     reviveUsed: false,
-    firstBossKill: false
+    firstBossKill: false,
+    origin: ui.origin || 'home'
   };
   view = 'quiz';
   closeModal();
+  syncQuizActive();
+  persist();
   render();
   scrollTop();
   return true;
@@ -280,6 +380,8 @@ function answerQuiz(idx, giveup) {
     finishSession('done');
     return;
   }
+  syncQuizActive();
+  persist();
   render();
 }
 
@@ -296,6 +398,8 @@ function nextQuestion() {
   session.eliminated = [];
   session.hint = '';
   session.bossHit = false;
+  syncQuizActive();
+  persist();
   render();
   scrollTop();
 }
@@ -311,10 +415,11 @@ function useEye() {
   if (!wrongs.length) return;
   const pick = wrongs[Math.floor(Math.random() * wrongs.length)];
   save.items.eye--;
-  persist();
   session.eliminated = [pick];
   session.hint = '已排除选项 ' + (LETTERS[pick] || (pick + 1)) + '（错误答案）';
   sfx('click');
+  syncQuizActive();
+  persist();
   render();
 }
 
@@ -409,6 +514,7 @@ function finishSession(reason) {
   });
   if (save.history.length > 80) save.history.length = 80;
   s.firstBossKill = firstKill;
+  if (s.mode !== 'guide' && s.mode !== 'guidewrong') save.quizActive = null;
   persist();
 
   if (win) {
@@ -424,6 +530,10 @@ function finishSession(reason) {
 }
 
 function exitQuiz() {
+  if (session && session.mode !== 'guide' && session.mode !== 'guidewrong') {
+    save.quizActive = null;
+    persist();
+  }
   session = null;
   let target = ui.origin || 'home';
   if (NAV_IDS.indexOf(target) < 0 && target !== 'guide') target = 'home';
@@ -439,7 +549,9 @@ function retrySession() {
   const r = session.replay || {};
   const cid = session.chapterId;
   let ok = false;
+  const oldPersisted = session.mode !== 'guide' && session.mode !== 'guidewrong';
   session = null;
+  if (oldPersisted) { save.quizActive = null; persist(); }
   if (r.type === 'chapter') ok = startChapter(cid);
   else if (r.type === 'boss') ok = startBoss(cid);
   else if (r.type === 'all') ok = startAll(cid);
@@ -1126,6 +1238,9 @@ document.addEventListener('click', function (e) {
       }
       break;
     }
+    case 'resume-quiz': hydrateQuizActive(); break;
+    case 'discard-quiz': openModal('confirm-quiz-discard'); break;
+    case 'do-discard-quiz': closeModal(); save.quizActive = null; persist(); render(); toast('已放弃上次的练习', 'info', 'x'); break;
     case 'resume-exam': closeModal(); enterExam(); break;
     case 'discard-exam': openModal('confirm-discard-exam'); break;
     case 'do-discard-exam': closeModal(); discardActiveExam(); break;
@@ -1256,6 +1371,10 @@ function init() {
 
   exam = hydrateExam(save.exam && save.exam.active);
   examResult = save.exam.lastResult || null;
+  if (save.quizActive && save.quizActive.deadline && Date.now() > save.quizActive.deadline) {
+    save.quizActive = null;
+    persist();
+  }
   // 续学：刷新/重开回到上次主页签与演武堂停留（进行中的考试优先）
   if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
   if (save.uiPos) {

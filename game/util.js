@@ -208,7 +208,9 @@ function defaultSave() {
         know: { sectionId: null, query: '', filter: 'all', scrollY: 0, quiz: null },
         itto: { areaId: 'integration', pid: 'integration-charter', query: '', scrollY: 0 }
       }
-    }
+    },
+    /* 上次没做完的练习会话（非考试）：刷新/关闭后可继续 */
+    quizActive: null
   };
 }
 
@@ -275,6 +277,69 @@ function normalizeUiPos(raw) {
       },
       itto: { areaId: idOrNull(it.areaId) || 'integration', pid: idOrNull(it.pid) || 'integration-charter', query: str(it.query, 60), scrollY: scroll(it.scrollY) }
     }
+  };
+}
+
+/* 未完成练习会话清洗：只认白名单模式与题库内 qid，坏数据直接丢弃 */
+function normalizeQuizActive(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const modes = ['chapter', 'boss', 'all', 'chapterWrong', 'wrong', 'fav', 'retryone', 'dailytrial', 'quicktrial', 'knowpractice', 'examretry'];
+  if (modes.indexOf(raw.mode) < 0) return null;
+  if (!Array.isArray(raw.qids) || !raw.qids.length || raw.qids.length > 4000) return null;
+  const qids = [];
+  for (const v of raw.qids) {
+    const n = Number(v);
+    if (!QUESTION_BY_ID.has(n)) return null;
+    qids.push(n);
+  }
+  const idx = clamp(nonNegInt(raw.idx), 0, qids.length - 1);
+  const originViews = ['home', 'practice', 'dojo', 'trials', 'academy', 'guide'];
+  const origin = originViews.indexOf(raw.origin) >= 0 ? raw.origin : 'home';
+  const answers = {};
+  const ra = raw.answers && typeof raw.answers === 'object' ? raw.answers : {};
+  for (const k of Object.keys(ra)) {
+    const n = Number(k);
+    const a = ra[k];
+    if (!QUESTION_BY_ID.has(n) || !a || typeof a !== 'object') continue;
+    answers[n] = { p: Math.floor(num(a.p, -1)), c: !!a.c };
+  }
+  let replay = { type: raw.mode };
+  if (raw.replay && typeof raw.replay === 'object' && typeof raw.replay.type === 'string') {
+    try { replay = JSON.parse(JSON.stringify(raw.replay)); } catch (e) { replay = { type: raw.mode }; }
+  }
+  const elim = Array.isArray(raw.eliminated) ? raw.eliminated.filter((x) => Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) < 8).map(Number).slice(0, 4) : [];
+  const ach = Array.isArray(raw.achUnlocked) ? raw.achUnlocked.filter((x) => typeof x === 'string').slice(0, 50) : [];
+  return {
+    mode: raw.mode,
+    title: typeof raw.title === 'string' ? raw.title.slice(0, 120) : '',
+    qids: qids,
+    idx: idx,
+    answers: answers,
+    picked: raw.picked == null ? null : Math.floor(num(raw.picked, 0)),
+    revealed: !!raw.revealed,
+    hearts: nonNegInt(raw.hearts),
+    maxHearts: nonNegInt(raw.maxHearts),
+    bossHp: nonNegInt(raw.bossHp),
+    maxBossHp: nonNegInt(raw.maxBossHp),
+    bossName: typeof raw.bossName === 'string' ? raw.bossName.slice(0, 80) : '',
+    bossHit: !!raw.bossHit,
+    combo: nonNegInt(raw.combo),
+    maxCombo: nonNegInt(raw.maxCombo),
+    right: nonNegInt(raw.right),
+    wrong: nonNegInt(raw.wrong),
+    eliminated: elim,
+    hint: typeof raw.hint === 'string' ? raw.hint.slice(0, 120) : '',
+    chapterId: raw.chapterId != null && CH_BY_ID.has(Number(raw.chapterId)) ? Number(raw.chapterId) : null,
+    gained: { xp: nonNegInt(raw.gained && raw.gained.xp), coins: nonNegInt(raw.gained && raw.gained.coins) },
+    deadline: num(raw.deadline, 0),
+    timedSec: nonNegInt(raw.timedSec),
+    startedAt: num(raw.startedAt, Date.now()),
+    replay: replay,
+    achUnlocked: ach,
+    reviveUsed: !!raw.reviveUsed,
+    firstBossKill: !!raw.firstBossKill,
+    origin: origin,
+    updatedAt: num(raw.updatedAt, 0)
   };
 }
 
@@ -378,6 +443,7 @@ function normalizeSave(raw) {
   out.coach = deepMerge(defaultSave().coach, merged.coach && typeof merged.coach === 'object' ? merged.coach : {});
   if (!out.dojo.knowCoach || typeof out.dojo.knowCoach !== 'object' || Array.isArray(out.dojo.knowCoach)) out.dojo.knowCoach = {};
   out.uiPos = normalizeUiPos(merged.uiPos);
+  out.quizActive = normalizeQuizActive(merged.quizActive);
   out.v = 2;
   return out;
 }

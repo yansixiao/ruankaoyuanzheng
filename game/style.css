@@ -1460,3 +1460,15 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .gs-input { font-size:16px; }
   .gs-item b { font-size:13px; }
 }
+
+/* ===== v0.24 未完成练习的续做横幅 ===== */
+.resume-quiz-banner{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:12px 16px;border-radius:16px;flex-wrap:wrap}
+.resume-quiz-banner .rqb-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(232,196,124,.14);flex-shrink:0}
+.resume-quiz-banner .rqb-text{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.resume-quiz-banner .rqb-text b{font-size:14px}
+.resume-quiz-banner .rqb-text small{font-size:12px;opacity:.72}
+.resume-quiz-banner .rqb-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:760px){
+  .resume-quiz-banner .rqb-actions{width:100%}
+  .resume-quiz-banner .rqb-actions .btn{flex:1;min-height:44px}
+}
