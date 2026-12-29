@@ -1192,6 +1192,15 @@ document.addEventListener('click', function (e) {
       window.scrollTo({ top: cy, behavior: 'instant' });
       break;
     }
+    case 'q-sort': {
+      ui.qSort = el.dataset.sort === 'count' ? 'count' : 'recent';
+      ui.limits = { wrong: 20, fav: 20 };
+      const sy = window.scrollY || 0;
+      sfx('click');
+      render();
+      window.scrollTo({ top: sy, behavior: 'instant' });
+      break;
+    }
     case 'practice-tab':
       ui.practiceTab = el.dataset.tab === 'wrong' || el.dataset.tab === 'fav' || el.dataset.tab === 'ach' || el.dataset.tab === 'history' ? el.dataset.tab : 'mastery';
       ui.qFilter = '';

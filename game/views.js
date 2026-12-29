@@ -227,12 +227,15 @@ function practiceMatchesQuery(q, tokens) {
 
 function questionListHTML(kind) {
   const isWrong = kind === 'wrong';
+  const sortMode = isWrong && ui.qSort === 'count' ? 'count' : 'recent';
+  const wrongRecent = (a, b) => ((save.wrong[b] && save.wrong[b].last) || 0) - ((save.wrong[a] && save.wrong[a].last) || 0);
+  const wrongCount = (a, b) => (((save.wrong[b] && save.wrong[b].n) || 1) - ((save.wrong[a] && save.wrong[a].n) || 1)) || wrongRecent(a, b);
   const ids = isWrong
-    ? Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id)).sort((a, b) => ((save.wrong[b] && save.wrong[b].last) || 0) - ((save.wrong[a] && save.wrong[a].last) || 0))
+    ? Object.keys(save.wrong).map(Number).filter((id) => QUESTION_BY_ID.has(id)).sort(sortMode === 'count' ? wrongCount : wrongRecent)
     : Object.keys(save.fav).map(Number).filter((id) => QUESTION_BY_ID.has(id)).sort((a, b) => (Number(save.fav[b]) || 0) - (Number(save.fav[a]) || 0));
   const limit = ui.limits[kind] || 20;
   const title = isWrong ? '错题本' : '收藏夹';
-  const baseSub = isWrong ? ('共 ' + ids.length + ' 题 · 答对后自动移出 · 按最近答错排序') : ('共 ' + ids.length + ' 题 · 点星标可取消收藏');
+  const baseSub = isWrong ? ('共 ' + ids.length + ' 题 · 答对后自动移出 · ' + (sortMode === 'count' ? '按错误次数排序' : '按最近答错排序')) : ('共 ' + ids.length + ' 题 · 点星标可取消收藏');
   if (!ids.length) {
     return '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + baseSub + '</div></div></div>' +
       '<div class="panel empty-state"><div class="big">' + icon(isWrong ? 'book' : 'star') + '</div><div>' + (isWrong ? '错题本还是空的。去闯关或模考，答错的题会自动收进来。' : '收藏夹还是空的。做每日一题或刷题时点星标，把易混的题钉在这里。') + '</div>' +
@@ -261,6 +264,12 @@ function questionListHTML(kind) {
       chapters.map((cid) => '<button class="qf-chip ' + (active === String(cid) ? 'active' : '') + '" data-act="q-filter" data-cid="' + cid + '">' + esc(chapterLabel(CH_BY_ID.get(cid))) + ' <b>' + counts[cid] + '</b></button>').join('') +
       '</div>'
     : '';
+  const sortRow = isWrong
+    ? '<div class="q-sort-row"><span class="qf-label">排序</span>' +
+      '<button class="qf-chip ' + (sortMode === 'recent' ? 'active' : '') + '" data-act="q-sort" data-sort="recent" aria-pressed="' + (sortMode === 'recent') + '">最近答错</button>' +
+      '<button class="qf-chip ' + (sortMode === 'count' ? 'active' : '') + '" data-act="q-sort" data-sort="count" aria-pressed="' + (sortMode === 'count') + '">错误次数多</button>' +
+      '</div>'
+    : '';
   const qAttr = queryRaw ? ' data-q="' + esc(queryRaw) + '"' : '';
   const practiceLabel = queryRaw ? ('重练匹配 ' + Math.min(20, filtered.length) + ' 题') : ((active ? '重练本章 ' : '随机重练 ') + Math.min(20, filtered.length) + ' 题');
   const items = shown.map((id) => {
@@ -282,11 +291,11 @@ function questionListHTML(kind) {
   const head = '<div class="list-head"><div><div class="lh-title">' + icon(isWrong ? 'book' : 'star') + ' ' + title + '</div><div class="lh-sub">' + sub + '</div></div>' +
     (filtered.length ? '<button class="btn btn-primary btn-sm" data-act="practice-' + kind + '"' + (active ? ' data-cid="' + active + '"' : '') + qAttr + '>' + icon('refresh') + ' ' + practiceLabel + '</button>' : '') + '</div>';
   if (!filtered.length) {
-    return head + searchRow + filterRow +
+    return head + searchRow + sortRow + filterRow +
       '<div class="panel empty-state"><div class="big">' + icon('search') + '</div><div>' + (queryRaw ? '没有找到匹配「' + esc(queryRaw) + '」的题：换个关键词，或少输几个字。' : (isWrong ? '这一章没有错题。' : '这一章没有收藏的题。')) + '</div>' +
       ((queryRaw || active) ? '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' + (queryRaw ? '<button class="btn btn-ghost" data-act="q-clear">' + icon('refresh') + ' 清空搜索</button>' : '') + (active ? '<button class="btn btn-ghost" data-act="q-filter" data-cid="">' + icon('refresh') + ' 显示全部章节</button>' : '') + '</div>' : '') + '</div>';
   }
-  return head + searchRow + filterRow + '<div class="list">' + items + '</div>' +
+  return head + searchRow + sortRow + filterRow + '<div class="list">' + items + '</div>' +
     (filtered.length > limit ? '<div class="load-more"><button class="btn btn-ghost btn-sm" data-act="load-more" data-kind="' + kind + '">加载更多（' + Math.min(limit, filtered.length) + ' / ' + filtered.length + '）</button></div>' : '');
 }
 
