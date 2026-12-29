@@ -1472,3 +1472,37 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation:
   .resume-quiz-banner .rqb-actions{width:100%}
   .resume-quiz-banner .rqb-actions .btn{flex:1;min-height:44px}
 }
+
+
+/* ===== v0.25 大字模式：只放大阅读文字，不改布局与配色 ===== */
+html.big-font .qtext { font-size: 20px; line-height: 1.9; }
+html.big-font .quiz-paper .qtext { font-size: 22px; }
+html.big-font .exam-paper .qtext { font-size: 21px; }
+html.big-font .dojo-paper .qtext { font-size: 20.5px; }
+html.big-font .modal-card .qtext { font-size: 19px; }
+html.big-font .option { font-size: 17px; }
+html.big-font .quiz-paper .option { font-size: 17px; }
+html.big-font .exam-paper .option { font-size: 16.5px; }
+html.big-font .explain-box { font-size: 16px; line-height: 1.85; }
+html.big-font .know-box .kp-text { font-size: 16px; }
+html.big-font .know-box .kp-num { font-size: 12.5px; }
+html.big-font .dojo-pitfalls ul, html.big-font .know-coach-box .coach-teach, html.big-font .know-coach-box .coach-hook { font-size: 15.5px; }
+html.big-font .dojo-essence { font-size: 16px; }
+html.big-font .know-mn li { font-size: 15px; }
+html.big-font .wm-q, html.big-font .eall-q { font-size: 17px; }
+html.big-font .wm-ex, html.big-font .eall-ex { font-size: 15.5px; }
+@media (max-width: 760px) {
+  html.big-font .qtext { font-size: 18.5px; }
+  html.big-font .quiz-paper .qtext { font-size: 19.5px; }
+  html.big-font .exam-paper .qtext { font-size: 18.5px; }
+  html.big-font .dojo-paper .qtext { font-size: 19px; }
+  html.big-font .modal-card .qtext { font-size: 17px; }
+  html.big-font .option { font-size: 16px; }
+  html.big-font .quiz-paper .option { font-size: 16.5px; }
+  html.big-font .exam-paper .option { font-size: 16px; }
+  html.big-font .explain-box { font-size: 15px; }
+  html.big-font .know-box .kp-text { font-size: 15px; }
+  html.big-font .dojo-pitfalls ul, html.big-font .know-coach-box .coach-teach, html.big-font .know-coach-box .coach-hook, html.big-font .dojo-essence { font-size: 14.5px; }
+  html.big-font .wm-q, html.big-font .eall-q { font-size: 15.5px; }
+  html.big-font .wm-ex, html.big-font .eall-ex { font-size: 14px; }
+}

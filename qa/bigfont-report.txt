@@ -1,0 +1,17 @@
+高项远征 大字模式检查
+结果: 15/15 PASS, console/pageError: 0
+PASS 默认没有大字模式
+PASS 书院设置有大字模式开关
+PASS 设置区文案含大字模式
+PASS 开启后 html 加 big-font 并落盘
+PASS 开关变 on 且 toast 提示
+PASS 刷新后大字模式仍生效
+PASS 题面字号放大（19→22）
+PASS 选项字号放大（15→17）
+PASS 解析字号放大（14→16）
+PASS 知识卡一句话正文放大到 16px
+PASS 关闭后 html 移除 big-font 且落盘
+PASS 关闭 toast 提示
+PASS 重置进度后大字模式回到关闭
+PASS 移动端题面按大字档放大（19.5px）
+PASS 移动端大字模式无横向溢出

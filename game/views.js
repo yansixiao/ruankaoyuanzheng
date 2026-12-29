@@ -787,10 +787,11 @@ function academyHTML() {
   }).join('');
   return '<div class="section-head"><div><div class="section-title">书院</div><div class="section-sub">铜钱、道具与存档都在这里。当前铜钱 ' + (save.coins || 0) + '，答对和通关都会赚铜钱。</div></div></div>' +
     '<div class="shop-grid">' + cards + '</div>' +
-    '<div class="section-head"><div><div class="section-title">设置</div><div class="section-sub">音效、动效与本机存档管理</div></div></div>' +
+    '<div class="section-head"><div><div class="section-title">设置</div><div class="section-sub">音效、动效、大字与本机存档管理</div></div></div>' +
     '<div class="settings-grid">' +
       '<div class="setting-row"><div class="sr-main"><b>音效</b><small>答对答错、升级与成就提示音（浏览器限制下首次点击后才会发声）</small></div><button class="switch ' + (save.settings.sound ? 'on' : '') + '" data-act="toggle-sound" aria-label="音效开关"></button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>动效</b><small>灯笼、星点、彩带与答对动画</small></div><button class="switch ' + (save.settings.motion ? 'on' : '') + '" data-act="toggle-motion" aria-label="动效开关"></button></div>' +
+      '<div class="setting-row"><div class="sr-main"><b>大字模式</b><small>把题面、选项、解析与知识卡正文放大，长时间读题更省眼</small></div><button class="switch ' + (save.settings.bigFont ? 'on' : '') + '" data-act="toggle-bigfont" aria-label="大字模式开关"></button></div>' +
       '<div class="setting-row"><div class="sr-main"><b>存档备份</b><small>导出 JSON 留个底，导入即可在另一台设备继续</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-act="open-export">' + icon('download') + ' 导出</button><button class="btn btn-ghost btn-sm" data-act="open-import">' + icon('upload') + ' 导入</button></div></div>' +
       (typeof syncSettingsHTML === 'function' ? syncSettingsHTML() : '') +
       '<div class="setting-row"><div class="sr-main"><b>重置进度</b><small>清空全部等级、铜钱、错题本、收藏与记录，不可恢复</small></div><button class="btn btn-danger btn-sm" data-act="open-reset">' + icon('trash') + ' 重置</button></div>' +

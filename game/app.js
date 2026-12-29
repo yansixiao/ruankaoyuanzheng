@@ -1000,6 +1000,7 @@ function doImport() {
   if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
   ui.modal = null;
   applyMotion();
+  applyBigFont();
   gaReset(undefined, { silent: true });
   render();
   toast('存档已导入', 'good', 'check');
@@ -1020,6 +1021,7 @@ function resetAllProgress() {
   ui.limits = { wrong: 20, fav: 20 };
   if (typeof dojoRestoreUI === 'function') dojoRestoreUI(null);
   applyMotion();
+  applyBigFont();
   gaReset(undefined, { silent: true });
   render();
   toast('全部进度已清空', 'info', 'trash');
@@ -1136,6 +1138,14 @@ document.addEventListener('click', function (e) {
       applyMotion();
       render();
       toast(save.settings.motion ? '动效已开启' : '动效已关闭', 'info', 'sparkles');
+      break;
+    }
+    case 'toggle-bigfont': {
+      save.settings.bigFont = !save.settings.bigFont;
+      persist();
+      applyBigFont();
+      render();
+      toast(save.settings.bigFont ? '大字模式已开启' : '大字模式已关闭', 'info', 'book');
       break;
     }
     case 'open-chapter': openModal('chapter', { id: Number(el.dataset.id) }); break;
@@ -1361,6 +1371,7 @@ function init() {
   window.__GA_READY__ = false;
   save = loadSave();
   applyMotion();
+  applyBigFont();
 
   let seed;
   try {

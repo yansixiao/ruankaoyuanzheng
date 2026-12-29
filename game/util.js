@@ -191,7 +191,7 @@ function defaultSave() {
     trialBest: { mock: null, quick: null },
     exam: { active: null, lastResult: null, history: [] },
     items: { eye: 0, shield: 0, revive: 0 },
-    settings: { sound: true, motion: true },
+    settings: { sound: true, motion: true, bigFont: false },
     history: [],
     dojo: { calc: {}, cases: {}, thesis: { topic: 'integration', outline: { topic: 'integration', text: '', t: 0 }, checks: {} }, itto: { seen: {} }, knowCoach: {} },
     guide: { date: '', steps: {}, knowRead: {} },
@@ -434,7 +434,8 @@ function normalizeSave(raw) {
   };
   out.settings = {
     sound: !(merged.settings && merged.settings.sound === false),
-    motion: !(merged.settings && merged.settings.motion === false)
+    motion: !(merged.settings && merged.settings.motion === false),
+    bigFont: !!(merged.settings && merged.settings.bigFont === true)
   };
   out.history = Array.isArray(merged.history) ? merged.history.filter((x) => x && typeof x === 'object').slice(0, 80) : [];
   out.dojo = deepMerge(defaultSave().dojo, merged.dojo && typeof merged.dojo === 'object' ? merged.dojo : {});
@@ -614,6 +615,10 @@ function levelUpFx(info) {
 
 function applyMotion() {
   document.documentElement.classList.toggle('no-motion', !save.settings.motion);
+}
+
+function applyBigFont() {
+  document.documentElement.classList.toggle('big-font', !!(save.settings && save.settings.bigFont === true));
 }
 
 function setupDust() {
