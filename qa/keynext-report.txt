@@ -1,0 +1,17 @@
+PASS 进入章节闯关第 1 题 — 1 / 10
+PASS 未作答提示为键盘作答 — 键盘 1-4 或 A-D 作答
+PASS 未作答时按 → 不跳题 — {"idx":0,"revealed":false}
+PASS 答对后提示含 Enter / 空格 / → 下一题 — Enter / 空格 / → 下一题
+PASS 答对后按 → 进入第 2 题 — {"idx":1,"hud":"连对 1 2 / 10"}
+PASS 数字键作答后仍显示下一题提示 — Enter / 空格 / → 下一题
+PASS 键盘作答后按 → 进入第 3 题 — {"idx":2,"hud":"连对 2 3 / 10"}
+PASS 焦点在下一题按钮时按 → 也能进入下一题 — {"idx":3,"hud":"连对 3 4 / 10"}
+PASS Enter 下一题仍可用 — {"idx":4,"hud":"连对 4 5 / 10"}
+PASS 走到最后一题 — 连对 9 10 / 10
+PASS 最后一题作答后直接进入结算页
+PASS 结算页按 → 无副作用
+PASS 移动端答后提示含 → — Enter / 空格 / → 下一题
+PASS 移动端按 → 进入第 2 题 — {"idx":1}
+PASS 移动端无横向溢出 — overflow=0
+
+RESULT 15/15 passed, errors=0

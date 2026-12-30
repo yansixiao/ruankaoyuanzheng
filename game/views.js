@@ -528,7 +528,7 @@ function quizHTML() {
   const explain = answered ? coachExplainHTML(q, session.picked) : '';
   const nextLabel = session.idx === total - 1 ? '查看结算' : '下一题';
   const hintText = answered ? '' : (session.maxHearts > 0 ? '答错会失去 1 心' : '选择答案后立即显示对错与解析');
-  const keyHint = answered ? (session.idx === total - 1 ? 'Enter / 空格 查看结算' : 'Enter / 空格 下一题') : '键盘 1-4 或 A-D 作答';
+  const keyHint = answered ? (session.idx === total - 1 ? 'Enter / 空格 / → 查看结算' : 'Enter / 空格 / → 下一题') : '键盘 1-4 或 A-D 作答';
   const isFav = !!save.fav[q.id];
   const favBtn = '<button class="btn btn-sm quiz-fav-btn ' + (isFav ? 'btn-primary' : 'btn-paper') + '" data-act="quiz-fav" data-id="' + q.id + '" aria-pressed="' + (isFav ? 'true' : 'false') + '">' + icon('star') + ' ' + (isFav ? '已收藏（点击取消）' : '收藏本题') + '</button>';
 

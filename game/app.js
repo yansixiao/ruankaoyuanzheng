@@ -1347,6 +1347,9 @@ document.addEventListener('keydown', function (e) {
       const q = session.qs[session.idx];
       const idx = pickIndex();
       if (idx >= 0 && q && idx < q.o.length) { e.preventDefault(); answerQuiz(idx); }
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      nextQuestion();
     } else if ((e.key === 'Enter' || e.key === ' ') && tag !== 'button' && tag !== 'a') {
       e.preventDefault();
       nextQuestion();
