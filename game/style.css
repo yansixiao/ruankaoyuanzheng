@@ -1507,3 +1507,7 @@ html.big-font .wm-ex, html.big-font .eall-ex { font-size: 15.5px; }
   html.big-font .wm-q, html.big-font .eall-q { font-size: 15.5px; }
   html.big-font .wm-ex, html.big-font .eall-ex { font-size: 14px; }
 }
+
+/* v0.28 考试页键盘提示 */
+.exam-keys{font-size:12px;color:var(--muted);margin-top:12px;padding-left:2px;letter-spacing:.01em}
+@media (max-width:760px){.exam-keys{display:none}}

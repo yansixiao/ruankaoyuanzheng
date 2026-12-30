@@ -652,7 +652,8 @@ function hydrateExam(active) {
     flagged: active.flagged && typeof active.flagged === 'object' ? active.flagged : {},
     startedAt: num(active.startedAt, Date.now()),
     durationSec: durationSec,
-    deadline: num(active.deadline, Date.now() + durationSec * 1000)
+    deadline: num(active.deadline, Date.now() + durationSec * 1000),
+    warn5: false, warn1: false
   };
 }
 
@@ -704,7 +705,8 @@ function beginExam(mode) {
     flagged: {},
     startedAt: now,
     durationSec: durationSec,
-    deadline: now + durationSec * 1000
+    deadline: now + durationSec * 1000,
+    warn5: false, warn1: false
   };
   examResult = null;
   ui.origin = 'trials';
@@ -1036,6 +1038,17 @@ function tick() {
     if (el) {
       el.innerHTML = icon('clock') + '<span>' + fmtClock(left) + '</span>';
       el.classList.toggle('low', left <= 300000);
+    }
+    if (left > 0) {
+      if (left <= 60000 && !exam.warn1) {
+        exam.warn1 = true;
+        exam.warn5 = true;
+        toast('还剩 1 分钟，到点会自动交卷', 'bad', 'clock');
+      } else if (left <= 300000 && !exam.warn5) {
+        exam.warn5 = true;
+        const unans = exam.qs.length - Object.keys(exam.answers).length;
+        toast('还剩 5 分钟' + (unans > 0 ? '，还有 ' + unans + ' 题未答' : '，已全部作答，记得检查'), 'bad', 'clock');
+      }
     }
     if (left <= 0) { try { submitExam(true); } catch (e) { /* noop */ } }
     return;

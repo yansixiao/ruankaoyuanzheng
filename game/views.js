@@ -687,6 +687,7 @@ function examHTML() {
         '<div class="paper-head"><div class="ph-left"><span class="tag">' + chapterLabel(c) + ' · ' + esc(c.title) + '</span><span class="tag">第 ' + (exam.idx + 1) + ' / ' + total + ' 题</span></div></div>' +
         '<div class="qtext"><span class="qnum">' + (exam.idx + 1) + '.</span>' + esc(q.q) + '</div>' +
         '<div class="options">' + opts + '</div>' +
+        '<div class="exam-keys">键盘 1-4 或 A-D 作答 · ← → 切换题目 · F 标记本题</div>' +
         '<div class="exam-nav">' +
           '<div class="en-left"><button class="btn btn-paper btn-sm" data-act="exam-prev"' + (exam.idx === 0 ? ' disabled' : '') + '>' + icon('arrowLeft') + ' 上一题</button>' +
           '<button class="btn btn-paper btn-sm" data-act="exam-next"' + (exam.idx === total - 1 ? ' disabled' : '') + '>下一题 ' + icon('arrowRight') + '</button></div>' +
