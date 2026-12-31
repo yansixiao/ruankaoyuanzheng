@@ -424,7 +424,8 @@ function trialsHTML() {
   const examHist = (save.exam.history || []).slice(0, 12).map((h) => {
     return '<div class="history-row"><span class="hr-mode">' + (h.mode === 'mock' ? '全真模考' : '随堂小测') + '</span><span class="hr-title">' + esc(h.title || '') + '</span>' +
       (h.pass ? '<span class="tag green">通过</span>' : '<span class="tag red">未过</span>') +
-      '<span class="hr-score">' + (h.mode === 'mock' ? h.score + '/75 分' : h.score + '/20 题 · ' + h.pct + '%') + '</span><span class="hr-date">' + fmtDate(h.t) + '</span></div>';
+      '<span class="hr-score">' + (h.mode === 'mock' ? h.score + '/75 分' : h.score + '/20 题 · ' + h.pct + '%') + '</span><span class="hr-date">' + fmtDate(h.t) + '</span>' +
+      (Array.isArray(h.review) ? '<button class="btn btn-paper btn-sm hr-view" data-act="view-exam-history" data-t="' + Number(h.t || 0) + '">' + icon('book') + ' 逐题解析</button>' : '') + '</div>';
   }).join('');
   return '<div class="section-head"><div><div class="section-title">试炼场</div><div class="section-sub">每日一练、全真模考与首领名录。所有考试进度自动保存在本机。</div></div></div>' +
     resume + lastResult +
@@ -713,6 +714,7 @@ function examResultHTML() {
     return '<div class="panel empty-state"><div class="big">' + icon('target') + '</div><div>还没有考试结果。</div><div style="margin-top:14px"><button class="btn btn-primary" data-act="go" data-view="trials">' + icon('trials') + ' 去试炼场</button></div></div>';
   }
   const isMock = r.mode === 'mock';
+  const isHistory = !!(examResult && save.exam && save.exam.lastResult && examResult !== save.exam.lastResult);
   const scope = isMock ? '分' : '题';
   const label = isMock ? '全真模考' : '随堂小测';
   const breakdown = (r.breakdown || []).map((b) => {
@@ -754,11 +756,11 @@ function examResultHTML() {
       ? '<details class="wrong-mini exam-review"><summary>错题与未答回顾（' + reviewList.length + ' 题）· 点开逐题看解析</summary><div class="er-list">' + reviewHTML + '</div></details>'
       : '<div class="exam-review-empty">' + icon('check') + ' 全对，本次没有错题。</div>') +
       (allHTML ? '<details class="wrong-mini exam-all"><summary>全部题目解析（' + reviewItems.length + ' 题）· 含答对题目</summary><div class="eall-list">' + allHTML + '</div></details>' : ''))
-    : '';
+    : '<div class="exam-legacy-note">' + icon('info') + ' 这条较早的考试记录只保存了成绩，没有逐题内容（v0.30 起每次考试都会保存，可回看逐题解析）。</div>';
   return '<div class="summary-wrap"><div class="summary-card paper">' +
     '<div class="result-seal ' + (r.pass ? 'win' : 'lose') + '">' + (r.pass ? '金榜' : '再战') + '</div>' +
     '<div class="summary-title">' + esc(r.title || label) + '</div>' +
-    '<div class="summary-sub">' + label + ' · ' + fmtDate(r.t) + (r.usedMs != null ? ' · 用时 ' + fmtClock(r.usedMs) : '') + '</div>' +
+    '<div class="summary-sub">' + label + ' · ' + fmtDate(r.t) + (r.usedMs != null ? ' · 用时 ' + fmtClock(r.usedMs) : '') + (isHistory ? ' · 历史记录回看' : '') + '</div>' +
     '<div class="exam-result-score"><div class="score-big">' + r.score + '<small> / ' + r.total + ' ' + scope + '</small></div>' +
       '<div class="exam-pass ' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? '通过' : '未通过') + '</div></div>' +
     '<div class="summary-sub">' + (isMock ? '及格线 45 / 75 分' : '及格线 60%（12 / 20 题）') + '</div>' +

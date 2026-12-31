@@ -883,16 +883,7 @@ function submitExam(auto) {
   };
 
   save.exam.lastResult = result;
-  save.exam.history.unshift({
-    mode: mode,
-    title: exam.title,
-    right: right,
-    total: total,
-    pct: pct,
-    score: right,
-    pass: pass,
-    t: now
-  });
+  save.exam.history.unshift(Object.assign({}, result));
   if (save.exam.history.length > 50) save.exam.history.length = 50;
   save.exam.active = null;
 
@@ -1094,6 +1085,13 @@ document.addEventListener('click', function (e) {
       examResult = save.exam.lastResult || null;
       if (examResult) { view = 'examResult'; ui.origin = 'trials'; render(); scrollTop(); }
       else toast('还没有考试结果', 'info', 'clock');
+      break;
+    }
+    case 'view-exam-history': {
+      const ht = Number(el.dataset.t);
+      const hit = (save.exam.history || []).find((h) => h && Number(h.t) === ht);
+      if (hit) { examResult = hit; view = 'examResult'; ui.origin = 'trials'; closeModal(); render(); scrollTop(); }
+      else toast('这条考试记录找不到了', 'info', 'clock');
       break;
     }
     case 'guide-step': guideStep(el.dataset.id); break;
