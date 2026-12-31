@@ -733,7 +733,7 @@ function examResultHTML() {
     const q = it.q;
     const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项' };
     const yours = it.picked >= 0 ? (LETTERS[it.picked] || '?') + '. ' + esc(q.o[it.picked] || '') : '未作答';
-    return '<div class="er-item"><div class="er-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.picked < 0 ? '<span class="er-unanswered">未作答</span>' : '<span class="er-wrong">答错</span>') + '</div>' +
+    return '<div class="er-item"><div class="er-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.picked < 0 ? '<span class="er-unanswered">未作答</span>' : '<span class="er-wrong">答错</span>') + '<button type="button" class="er-view" data-act="view-question" data-id="' + q.id + '">' + icon('eye') + ' 看题解</button></div>' +
       '<div class="er-q">' + esc(q.q) + '</div>' +
       '<div class="er-line er-bad">你的答案：' + yours + '</div>' +
       '<div class="er-line er-ok">正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</div>' +
@@ -743,7 +743,7 @@ function examResultHTML() {
     const q = it.q;
     const c = CH_BY_ID.get(q.c) || { n: 0, title: '高项' };
     const yours = it.picked >= 0 ? (LETTERS[it.picked] || '?') + '. ' + esc(q.o[it.picked] || '') : '未作答';
-    return '<div class="eall-item"><div class="eall-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.wrong ? (it.picked < 0 ? '<span class="eall-wrong">未作答</span>' : '<span class="eall-wrong">答错</span>') : '<span class="eall-right">答对</span>') + '</div>' +
+    return '<div class="eall-item"><div class="eall-head"><b>第 ' + it.no + ' 题</b><span class="tag">' + esc(chapterLabel(c)) + ' · ' + esc(c.title) + '</span>' + (it.wrong ? (it.picked < 0 ? '<span class="eall-wrong">未作答</span>' : '<span class="eall-wrong">答错</span>') : '<span class="eall-right">答对</span>') + '<button type="button" class="er-view" data-act="view-question" data-id="' + q.id + '">' + icon('eye') + ' 看题解</button></div>' +
       '<div class="eall-q">' + esc(q.q) + '</div>' +
       '<div class="eall-line ' + (it.wrong ? 'eall-bad' : 'eall-ok') + '">你的答案：' + yours + '</div>' +
       '<div class="eall-line eall-ok">正确答案：' + (LETTERS[q.a] || '?') + '. ' + esc(q.o[q.a] || '') + '</div>' +

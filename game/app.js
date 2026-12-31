@@ -1230,7 +1230,13 @@ document.addEventListener('click', function (e) {
       else save.fav[id] = Date.now();
       persist();
       sfx('click');
-      render();
+      if (ui.modal && ui.modal.type === 'question') {
+        /* v0.29：题解弹窗里收藏只刷新弹窗与列表星标，避免整页重绘把展开的回顾折叠 */
+        document.querySelectorAll('.li-star[data-act="toggle-fav"][data-id="' + id + '"]').forEach((b) => b.classList.toggle('on', !!save.fav[id]));
+        renderModal();
+      } else {
+        render();
+      }
       break;
     }
     case 'quiz-fav': {
