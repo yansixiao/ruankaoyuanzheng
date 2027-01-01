@@ -1541,3 +1541,8 @@ html.big-font .wm-ex, html.big-font .eall-ex { font-size: 15.5px; }
   .cq-row .btn { margin-left: auto; }
   .cq-main small { font-size: 11.5px; }
 }
+
+/* v0.32 带学打卡（累计 / 连续天数） */
+.gc-streak, .guide-streak { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: #b9b3c8; }
+.gc-streak .icon, .guide-streak .icon { width: 14px; height: 14px; color: var(--gold-2, #e8c47c); flex-shrink: 0; }
+.gc-streak b, .guide-streak b { color: var(--gold-2, #e8c47c); font-weight: 700; }

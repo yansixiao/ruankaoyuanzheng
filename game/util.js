@@ -194,7 +194,7 @@ function defaultSave() {
     settings: { sound: true, motion: true, bigFont: false },
     history: [],
     dojo: { calc: {}, cases: {}, thesis: { topic: 'integration', outline: { topic: 'integration', text: '', t: 0 }, checks: {} }, itto: { seen: {} }, knowCoach: {} },
-    guide: { date: '', steps: {}, knowRead: {} },
+    guide: { date: '', steps: {}, knowRead: {}, doneDays: {} },
     coach: { seeded: false, concepts: {}, pairsDone: {} },
     /* 续学位置：主页签 + 演武堂各模块上次停留（进出不丢，不用翻页找） */
     uiPos: {

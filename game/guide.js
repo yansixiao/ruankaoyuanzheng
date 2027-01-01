@@ -17,7 +17,36 @@ function guideEnsure() {
   }
   if (!save.guide.steps || typeof save.guide.steps !== 'object') save.guide.steps = {};
   if (!save.guide.knowRead || typeof save.guide.knowRead !== 'object') save.guide.knowRead = {};
+  if (!save.guide.doneDays || typeof save.guide.doneDays !== 'object') save.guide.doneDays = {};
   return save.guide;
+}
+function guideDayShift(key, delta) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  if (!m) return '';
+  return todayKey(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + delta));
+}
+function guideDoneDays() {
+  const g = guideEnsure();
+  const out = {};
+  Object.keys(g.doneDays).forEach(function (k) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = 1;
+  });
+  return out;
+}
+function guideTotalDays() { return Object.keys(guideDoneDays()).length; }
+function guideStreak() {
+  const days = guideDoneDays();
+  const today = todayKey();
+  let cursor = days[today] ? today : guideDayShift(today, -1);
+  let n = 0;
+  while (days[cursor]) { n++; cursor = guideDayShift(cursor, -1); }
+  return n;
+}
+function guideRecordDay() {
+  const g = guideEnsure();
+  const today = todayKey();
+  if (!g.doneDays[today]) { g.doneDays[today] = Date.now(); return true; }
+  return false;
 }
 function guideStepDone(id) { return !!guideEnsure().steps[id]; }
 function guideDoneCount() {
@@ -31,7 +60,12 @@ function guideCurrentStep() {
 }
 function guideComplete(id) {
   const g = guideEnsure();
-  if (!g.steps[id]) { g.steps[id] = Date.now(); persist(); return true; }
+  if (!g.steps[id]) {
+    g.steps[id] = Date.now();
+    if (guideAllDone()) guideRecordDay();
+    persist();
+    return true;
+  }
   return false;
 }
 function guideKnowSection() {
@@ -114,11 +148,19 @@ function guideCardHTML() {
   const desc = complete
     ? '今天的 4 步全部做完了。明天再来，或者去试炼场加练。'
     : ('今天还差 ' + (total - done) + ' 步 · 下一步：' + cur.title + (sec ? '（推荐：' + sec.title + '）' : ''));
+  const streak = guideStreak();
+  const totalDays = guideTotalDays();
+  const streakText = !totalDays
+    ? '打卡还没开始：今天做完 4 步，记下第 1 天'
+    : (streak > 0
+      ? ('已连续带学 <b>' + streak + '</b> 天 · 累计 <b>' + totalDays + '</b> 天')
+      : ('连续带学中断了 · 今天做完 4 步重新连上（累计 <b>' + totalDays + '</b> 天）'));
   return '<section class="panel guide-card' + (complete ? ' complete' : '') + '">' +
     '<div class="gc-head"><span class="gc-badge">零基础</span><b>今日带学</b><span class="gc-progress">' + done + ' / ' + total + ' 步</span></div>' +
     '<div class="gc-bar"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div>' +
     '<p class="gc-desc">' + esc(desc) + '</p>' +
     '<p class="gc-sub">每天 4 小步，约 10 分钟；不用懂基础，照着做就行。不会就点「不会，直接看解析」。</p>' +
+    '<p class="gc-streak">' + icon('calendar') + ' ' + streakText + '</p>' +
     '<div class="gc-foot"><button class="btn btn-primary" data-act="go" data-view="guide">' + (complete ? '看看今天的带学' : (done > 0 ? '继续今天的带学' : '开始今天的带学')) + ' ' + icon('arrowRight') + '</button>' +
       (complete ? '<span class="gc-done">' + icon('check') + ' 今日已完成</span>' : '') +
     '</div>' +
@@ -131,6 +173,13 @@ function guideHTML() {
   const cur = guideCurrentStep();
   const sec = guideKnowSection();
   const wrongCount = Object.keys(save.wrong || {}).length;
+  const streak = guideStreak();
+  const totalDays = guideTotalDays();
+  const streakLine = !totalDays
+    ? '还没开始带学打卡：今天做完 4 步，就算第 1 天'
+    : (streak > 0
+      ? '已连续带学 ' + streak + ' 天 · 累计 ' + totalDays + ' 天'
+      : '连续带学中断了 · 今天做完 4 步就能重新连上（累计 ' + totalDays + ' 天）');
   const steps = GUIDE_STEPS.map(function (st, i) {
     const isDone = guideStepDone(st.id);
     const isCur = !!cur && cur.id === st.id;
@@ -154,7 +203,8 @@ function guideHTML() {
   return '<div class="guide-shell">' +
     '<div class="guide-head"><div><div class="eyebrow">零基础带学</div><h1 class="hero-title" style="font-size:34px">照着做，就能过。</h1>' +
       '<p class="section-sub">不用先懂专业名词。每天 4 小步、约 10 分钟：读一个考点 → 做 5 道题 → 把错题弄懂 → 答每日一题。' +
-      (cur ? '' : ' 今天 4 步都做完了，可以继续去章节地图或试炼场加练。') + '</p></div>' +
+      (cur ? '' : ' 今天 4 步都做完了，可以继续去章节地图或试炼场加练。') + '</p>' +
+      '<p class="guide-streak">' + icon('calendar') + ' ' + esc(streakLine) + '</p></div>' +
       '<div class="guide-progress"><b>' + done + ' / ' + total + '</b><small>今日完成</small><div class="gc-bar"><i style="width:' + Math.round((done / total) * 100) + '%"></i></div></div>' +
     '</div>' +
     '<div class="guide-tip">' + icon('info') + ' 做题遇到不会的，直接点「不会，直接看解析」——算错不要紧，错题会自动收进错题本，下一步就是把它弄懂。</div>' +
