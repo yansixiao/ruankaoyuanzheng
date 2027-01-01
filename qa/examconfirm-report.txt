@@ -1,0 +1,19 @@
+PASS quick trial has 20 questions — total=20
+PASS set up 3 answered + 2 flagged — {"answered":3,"un":17,"mk":[2,4]}
+PASS submit modal shows counts — 已答 3 题，未答 17 题，标记 2 题。未答题号：4、5、6、7、8、9、10、11、12、13、14、15… 共 17 题。标记题号：2、4。交卷后未答的 17 题会自动收入
+PASS submit modal lists unanswered numbers — 已答 3 题，未答 17 题，标记 2 题。未答题号：4、5、6、7、8、9、10、11、12、13、14、15… 共 17 题。标记题号：2、4。交卷后未答的 17 题会自动收入错题本，答案不能修改。
+PASS submit modal lists flagged numbers — 已答 3 题，未答 17 题，标记 2 题。未答题号：4、5、6、7、8、9、10、11、12、13、14、15… 共 17 题。标记题号：2、4。交卷后未答的 17 题会自动收入错题本，答案不能修改。
+PASS continue answering keeps exam — {"view":"exam","hasExam":true,"modal":false,"result":false}
+PASS confirm submit lands on result page — {"view":"examResult","modal":false,"title":"随堂小测 · 20题"}
+PASS mock exam has 75 questions — total=75
+PASS mock set up 1 answered + 1 flagged — {"answered":1,"un":74,"mk":[3]}
+PASS mock modal shows counts — 已答 1 题，未答 74 题，标记 1 题。未答题号：2、3、4、5、6、7、8、9、10、11、12、13… 共 74 题。标记题号：3。交卷后未答的 74 题会自动收入错题本，
+PASS mock modal caps long unanswered list — 已答 1 题，未答 74 题，标记 1 题。未答题号：2、3、4、5、6、7、8、9、10、11、12、13… 共 74 题。标记题号：3。交卷后未答的 74 题会自动收入错题本，答案不能修改。
+PASS mock modal lists flagged number 3 — 已答 1 题，未答 74 题，标记 1 题。未答题号：2、3、4、5、6、7、8、9、10、11、12、13… 共 74 题。标记题号：3。交卷后未答的 74 题会自动收入错题本，答案不能修改。
+PASS all 20 answered — {"answered":20,"un":0,"mk":[1]}
+PASS all-answered modal shows counts — 已答 20 题，未答 0 题，标记 1 题。标记题号：1。交卷后不能修改答案。
+PASS all-answered modal omits unanswered list — 已答 20 题，未答 0 题，标记 1 题。标记题号：1。交卷后不能修改答案。
+PASS mobile submit modal lists flagged number — 已答 20 题，未答 0 题，标记 1 题。标记题号：1。交卷后不能修改答案。
+PASS mobile submit modal no horizontal overflow — overflow=0
+
+RESULT 17/17 passed, errors=0

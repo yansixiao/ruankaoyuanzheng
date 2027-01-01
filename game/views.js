@@ -920,7 +920,11 @@ function modalHTML() {
     const total = exam ? exam.qs.length : 0;
     const marked = exam ? Object.keys(exam.flagged || {}).length : 0;
     const un = total - ans;
-    return dialogHTML('确认交卷？', '已答 ' + ans + ' 题，未答 ' + un + ' 题' + (marked ? '，标记 ' + marked + ' 题' : '') + '。' + (un ? '交卷后未答的 ' + un + ' 题会自动收入错题本，答案不能修改。' : '交卷后不能修改答案。'), '',
+    const unNums = exam ? exam.qs.map((q, i) => exam.answers[q.id] == null ? i + 1 : 0).filter(Boolean) : [];
+    const mkNums = exam ? exam.qs.map((q, i) => exam.flagged[q.id] ? i + 1 : 0).filter(Boolean) : [];
+    const fmtNums = (arr) => arr.length > 12 ? arr.slice(0, 12).join('、') + '… 共 ' + arr.length + ' 题' : arr.join('、');
+    const numsLine = (unNums.length ? '未答题号：' + fmtNums(unNums) + '。' : '') + (mkNums.length ? '标记题号：' + fmtNums(mkNums) + '。' : '');
+    return dialogHTML('确认交卷？', '已答 ' + ans + ' 题，未答 ' + un + ' 题' + (marked ? '，标记 ' + marked + ' 题' : '') + '。' + numsLine + (un ? '交卷后未答的 ' + un + ' 题会自动收入错题本，答案不能修改。' : '交卷后不能修改答案。'), '',
       '<button class="btn btn-paper" data-act="close-modal">继续答题</button><button class="btn btn-primary" data-act="confirm-submit">' + icon('check') + ' 确认交卷</button>');
   }
   if (m.type === 'confirm-quiz-discard') {
