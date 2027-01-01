@@ -1224,6 +1224,7 @@ document.addEventListener('click', function (e) {
       scrollTop();
       break;
     case 'view-question': openModal('question', { id: Number(el.dataset.id) }); break;
+    case 'modal-know': if (el.dataset.id && typeof gsearchOpen === 'function') gsearchOpen('know', el.dataset.id); break;
     case 'toggle-fav': {
       const id = Number(el.dataset.id);
       if (!QUESTION_BY_ID.has(id)) break;

@@ -857,6 +857,12 @@ function knowChapterNum(sec) {
   const m = /第\s*(\d+)\s*章/.exec(String((sec && sec.group) || ''));
   return m ? Number(m[1]) : null;
 }
+function knowFirstSectionId(chN) {
+  const n = Number(chN);
+  if (!n) return null;
+  const sec = knowData().sections.find((s) => knowChapterNum(s) === n);
+  return sec ? sec.id : null;
+}
 function knowPointText(p) {
   if (!p) return '';
   return typeof p === 'string' ? p : (((p.t || '') + ' ' + (p.d || '')).trim());

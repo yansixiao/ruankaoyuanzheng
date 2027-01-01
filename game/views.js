@@ -877,6 +877,7 @@ function questionModalHTML(id) {
   } else {
     const p = save.progress[q.id] || { r: 0, w: 0, streak: 0 };
     const fav = !!save.fav[q.id];
+    const kSec = c.n ? knowFirstSectionId(c.n) : null;
     const opts = q.o.map((t, i) => '<div class="option modal-option ' + (i === q.a ? 'correct' : '') + '" style="cursor:default"><span class="letter">' + (LETTERS[i] || (i + 1)) + '</span><span class="opt-text">' + esc(t) + '</span>' + (i === q.a ? '<span class="opt-mark">' + icon('check') + ' 正确答案</span>' : '') + '</div>').join('');
     body = '<div class="qtext">' + esc(q.q) + '</div>' +
       '<div class="options">' + opts + '</div>' +
@@ -884,6 +885,7 @@ function questionModalHTML(id) {
       '<div style="color:#7d6d52;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;font-size:12px"><span>答对 ' + p.r + ' 次</span><span>答错 ' + p.w + ' 次</span><span>连对 ' + p.streak + '</span>' + ((p.streak || 0) >= 2 ? '<span class="tag green">已掌握</span>' : '') + '</div>' +
       '<div class="modal-actions">' +
         '<button class="btn btn-primary" data-act="redo-from-modal" data-id="' + q.id + '">' + icon('refresh') + ' 重做本题</button>' +
+        (kSec ? '<button class="btn btn-paper" data-act="modal-know" data-id="' + kSec + '">' + icon('book') + ' 看本章考点</button>' : '') +
         '<button class="btn btn-paper" data-act="toggle-fav" data-id="' + q.id + '">' + icon('star') + ' ' + (fav ? '取消收藏' : '收藏本题') + '</button>' +
         '<button class="btn btn-paper" data-act="close-modal">关闭</button>' +
       '</div>';
