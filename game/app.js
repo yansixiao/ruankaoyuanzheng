@@ -1096,6 +1096,9 @@ document.addEventListener('click', function (e) {
     }
     case 'guide-step': guideStep(el.dataset.id); break;
     case 'coach-continue': coachStartContinue(); break;
+    case 'coach-queue': openModal('coach-queue'); break;
+    case 'coach-queue-due': if (!coachStartQueue(null)) toast('今天没有到期的复测，过几天再来', 'info', 'clock'); break;
+    case 'coach-queue-start': if (!coachStartQueue(el.dataset.id)) toast('这个概念的复测暂时无法开始', 'info', 'clock'); break;
     case 'coach-variant': coachStartPair(el.dataset.id); break;
     case 'coach-begin': if (coachUI) { coachUI.phase = 'quiz'; render(); scrollTop(); } break;
     case 'coach-answer': coachAnswer(Number(el.dataset.idx)); break;

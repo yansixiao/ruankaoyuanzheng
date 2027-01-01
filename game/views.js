@@ -905,6 +905,7 @@ function modalHTML() {
   if (m.type === 'question') return questionModalHTML(m.id);
   if (m.type === 'gsearch') return gsearchHTML();
   if (m.type === 'itto-assoc') return ittoAssocHTML(m);
+  if (m.type === 'coach-queue') return coachQueueHTML();
   if (m.type === 'confirm-leave') {
     return dialogHTML('离开这次练习？', '离开后当前这场练习的进度不会保留；已作答的题目仍会计入进度和错题本。', '',
       '<button class="btn btn-paper" data-act="close-modal">继续练习</button><button class="btn btn-danger" data-act="confirm-leave">离开</button>');

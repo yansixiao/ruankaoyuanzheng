@@ -503,6 +503,68 @@ function coachRecordAnswer(q, correct) {
   } catch (err) { /* 陪练记录失败不影响答题 */ }
 }
 
+/* ---------- 复测队列（v0.31）：把排队中的概念列出来，可按到期或单个提前复测 ---------- */
+function coachDaysBetween(fromKey, toKey) {
+  const p = String(fromKey || '').split('-').map(Number);
+  const q = String(toKey || '').split('-').map(Number);
+  const a = Date.UTC(p[0] || 2026, (p[1] || 1) - 1, p[2] || 1);
+  const b = Date.UTC(q[0] || 2026, (q[1] || 1) - 1, q[2] || 1);
+  return Math.round((b - a) / 86400000);
+}
+function coachQueueEntries() {
+  const co = coachEnsure();
+  const today = coachToday();
+  return Object.keys(co.concepts)
+    .filter((id) => COACH_BY_ID.has(id) && co.concepts[id] && co.concepts[id].due && co.concepts[id].state !== 'mastered')
+    .map((id) => {
+      const entry = co.concepts[id];
+      return { concept: COACH_BY_ID.get(id), entry: entry, due: String(entry.due), days: coachDaysBetween(today, entry.due) };
+    })
+    .sort((a, b) => a.due.localeCompare(b.due) || (b.entry.wrong || 0) - (a.entry.wrong || 0) || a.concept.n.localeCompare(b.concept.n));
+}
+function coachQueueHTML() {
+  const list = coachQueueEntries();
+  const due = list.filter((x) => x.days <= 0);
+  let body;
+  if (!list.length) {
+    body = '<div class="cq-empty">' + icon('clock') + ' 复测队列是空的——答错一道陪练题，对应概念就会按 1 / 3 / 7 天排进来；到期后用变体题再确认一次，答对三次变已掌握。</div>';
+  } else {
+    const rows = list.map((x) => {
+      const c = x.concept; const e = x.entry;
+      const when = x.days < 0 ? '已过期 ' + (-x.days) + ' 天' : x.days === 0 ? '今天到期' : x.days + ' 天后到期';
+      const stage = (Number(e.stage) || 0);
+      return '<div class="cq-row' + (x.days <= 0 ? ' is-due' : '') + '">' +
+        '<div class="cq-main"><b>' + esc(c.n) + '</b>' +
+        '<small>' + when + '（' + esc(x.due) + '）· 第 ' + (stage + 1) + ' 段 / 3 · 错 ' + (e.wrong || 0) + ' 次 · 对 ' + (e.right || 0) + ' 次</small></div>' +
+        '<button class="btn ' + (x.days <= 0 ? 'btn-primary' : 'btn-paper') + ' btn-sm" data-act="coach-queue-start" data-id="' + esc(c.id) + '">' + (x.days <= 0 ? '开始复测' : '提前复测') + '</button></div>';
+    }).join('');
+    body = '<p class="cq-sum">队列共 ' + list.length + ' 个概念 · 今日到期 ' + due.length + ' 个。' + (due.length ? '到期的会优先排在下一小块前面。' : '今天没有到期的，也可以点任意一个提前复测。') + '</p>' +
+      '<div class="cq-list">' + rows + '</div>';
+  }
+  const foot = (due.length ? '<button class="btn btn-primary btn-lg" data-act="coach-queue-due">' + icon('target') + ' 开始复测到期（' + due.length + ' 个）</button>' : '') +
+    '<button class="btn btn-paper" data-act="coach-continue">继续陪练</button>' +
+    '<button class="btn btn-paper" data-act="close-modal">关闭</button>';
+  return '<div class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true" aria-label="复测队列">' +
+    '<button class="modal-close" data-act="close-modal" aria-label="关闭">' + icon('close') + '</button>' +
+    '<div class="modal-head"><div><h3>复测队列</h3><p>答错的概念按 1 / 3 / 7 天间隔排进这里：到期的先用变体题复测，答对三次变已掌握；答错会回到第 1 段重新排。</p></div></div>' +
+    '<div class="modal-body">' + body + '<div class="modal-actions">' + foot + '</div></div>' +
+  '</div></div>';
+}
+function coachStartQueue(conceptId) {
+  coachEnsure();
+  const all = coachQueueEntries();
+  const list = conceptId
+    ? all.filter((x) => x.concept.id === conceptId)
+    : all.filter((x) => x.days <= 0).slice(0, 5);
+  if (!list.length) return false;
+  const concepts = list.map((x) => x.concept);
+  const items = coachReviewItems(concepts);
+  if (!items.length) return false;
+  if (typeof closeModal === 'function') closeModal();
+  coachUI = { kind: 'review', title: (conceptId ? '复测 · ' : '到期复测 · ') + concepts.map((c) => c.n).join('、'), items: items, idx: 0, phase: 'teach', picked: null, results: [] };
+  view = 'coach'; render(); scrollTop(); return true;
+}
+
 /* ---------- 首页主按钮 ---------- */
 function coachHomeCardHTML() {
   coachEnsure();
@@ -517,7 +579,7 @@ function coachHomeCardHTML() {
       : '概念对已学完，接着走今日带学下一步。';
   return '<section class="panel coach-card">' +
     '<div class="gc-head"><span class="gc-badge">陪练</span><b>继续陪练</b>' +
-    '<span class="gc-progress">已掌握 ' + mastered + ' · 复测队列 ' + inQueue + '</span></div>' +
+    '<button type="button" class="gc-progress coach-queue-open" data-act="coach-queue" title="查看复测队列" aria-label="查看复测队列">已掌握 ' + mastered + ' · 复测队列 ' + inQueue + '</button></div>' +
     '<p class="gc-desc">下一小块：<b>' + esc(b.title) + '</b> · ' + b.count + ' 题 · 约 ' + b.mins + ' 分钟</p>' +
     '<p class="gc-sub">' + esc(sub) + '</p>' +
     '<div class="gc-foot"><button class="btn btn-primary btn-lg coach-main-btn" data-act="coach-continue">继续陪练 ' + icon('arrowRight') + '</button>' +
@@ -555,13 +617,7 @@ function coachReviewItems(concepts) {
 function coachStartContinue() {
   coachEnsure();
   const b = coachNextBlock();
-  if (b.kind === 'review') {
-    const items = coachReviewItems(b.concepts);
-    if (items.length) {
-      coachUI = { kind: 'review', title: b.title, items: items, idx: 0, phase: 'teach', picked: null, results: [] };
-      view = 'coach'; render(); scrollTop(); return true;
-    }
-  }
+  if (b.kind === 'review' && coachStartQueue(null)) return true;
   if (b.kind === 'pair') return coachStartPair(b.pair.id);
   view = 'guide'; render(); scrollTop(); return true;
 }

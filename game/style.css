@@ -1522,3 +1522,22 @@ html.big-font .wm-ex, html.big-font .eall-ex { font-size: 15.5px; }
 /* v0.28 考试页键盘提示 */
 .exam-keys{font-size:12px;color:var(--muted);margin-top:12px;padding-left:2px;letter-spacing:.01em}
 @media (max-width:760px){.exam-keys{display:none}}
+
+/* ===== v0.31 复测队列 ===== */
+.coach-queue-open { margin-left: auto; font-family: inherit; cursor: pointer; background: rgba(232,196,124,.08); border: 1px solid rgba(232,196,124,.38); border-radius: 999px; padding: 3px 10px; color: var(--gold-2, #e8c47c); font-size: 12px; letter-spacing: .04em; transition: background .15s, border-color .15s; }
+.coach-queue-open:hover { background: rgba(232,196,124,.18); border-color: rgba(232,196,124,.65); }
+.cq-sum { margin: 0 0 12px; font-size: 13.5px; color: #54452d; line-height: 1.7; }
+.cq-list { display: flex; flex-direction: column; gap: 10px; }
+.cq-row { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border-radius: 12px; background: rgba(160,120,50,.06); border: 1px solid rgba(160,120,50,.18); }
+.cq-row.is-due { background: rgba(160,120,50,.11); border-color: rgba(160,120,50,.34); }
+.cq-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.cq-main b { font-family: var(--serif, serif); font-size: 16px; color: #2a2114; line-height: 1.45; }
+.cq-main small { font-size: 12px; color: #75664d; line-height: 1.6; }
+.cq-row .btn { flex-shrink: 0; }
+.cq-empty { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: rgba(160,120,50,.08); border: 1px dashed rgba(160,120,50,.32); font-size: 13.5px; color: #5d4d35; line-height: 1.75; }
+.cq-empty .icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 3px; color: #8a6d3b; }
+@media (max-width:760px) {
+  .cq-row { flex-wrap: wrap; }
+  .cq-row .btn { margin-left: auto; }
+  .cq-main small { font-size: 11.5px; }
+}
