@@ -40,6 +40,11 @@ function gsItemHTML(kind, id, tag, title, sub) {
     (sub ? '<span>' + gsEsc(sub) + '</span>' : '') + '</button>';
 }
 
+let gsExpanded = {};
+const GS_LIMITS = { '题库': 8, '知识锦囊': 6, '十大管理 ITTO': 6, '计算演武': 5, '案例擂场': 5, '论文工坊': 4 };
+function gsLimit(title) { return GS_LIMITS[title] || 8; }
+function gsShown(title, arr) { return gsExpanded[title] ? arr : arr.slice(0, gsLimit(title)); }
+
 function gsBuild(raw) {
   const tokens = gsTokens(raw);
   const out = { raw: String(raw == null ? '' : raw).trim(), tokens: tokens, groups: [], total: 0 };
@@ -57,7 +62,7 @@ function gsBuild(raw) {
       if (gsHit(hay, tokens)) qs.push(q);
     }
     if (qs.length) {
-      out.groups.push({ title: '题库', count: qs.length, items: qs.slice(0, 8).map((q) => {
+      out.groups.push({ title: '题库', count: qs.length, limit: gsLimit('题库'), items: gsShown('题库', qs).map((q) => {
         const c = (typeof CH_BY_ID !== 'undefined' && CH_BY_ID) ? CH_BY_ID.get(q.c) : null;
         return gsItemHTML('question', q.id, c ? ('第' + c.n + '章') : '题库', gsExcerpt(q.q, tokens, 64), gsExcerpt(q.e || q.q, tokens, 96));
       }) });
@@ -70,7 +75,7 @@ function gsBuild(raw) {
       const secs = knowData().sections || [];
       const hits = secs.filter((sec) => gsHit(knowText(sec), tokens));
       if (hits.length) {
-        out.groups.push({ title: '知识锦囊', count: hits.length, items: hits.slice(0, 6).map((sec) => {
+        out.groups.push({ title: '知识锦囊', count: hits.length, limit: gsLimit('知识锦囊'), items: gsShown('知识锦囊', hits).map((sec) => {
           const first = (sec.points || []).map((p) => (typeof p === 'string' ? p : ((p && p.t ? p.t : '') + ' ' + (p && p.d ? p.d : '')))).join(' ');
           return gsItemHTML('know', sec.id, sec.group || '考点', sec.title, gsExcerpt(sec.summary || first, tokens, 96));
         }) });
@@ -90,7 +95,7 @@ function gsBuild(raw) {
         });
       });
       if (procs.length) {
-        out.groups.push({ title: '十大管理 ITTO', count: procs.length, items: procs.slice(0, 6).map((x) =>
+        out.groups.push({ title: '十大管理 ITTO', count: procs.length, limit: gsLimit('十大管理 ITTO'), items: gsShown('十大管理 ITTO', procs).map((x) =>
           gsItemHTML('itto', x.p.id, x.a.name + ' · ' + (x.p.group || ''), x.p.name, gsExcerpt(x.p.purpose || '', tokens, 96))
         ) });
       }
@@ -103,7 +108,7 @@ function gsBuild(raw) {
       const topics = calcData().topics || [];
       const hits = topics.filter((t) => gsHit(gsFlat(t), tokens));
       if (hits.length) {
-        out.groups.push({ title: '计算演武', count: hits.length, items: hits.slice(0, 5).map((t) =>
+        out.groups.push({ title: '计算演武', count: hits.length, limit: gsLimit('计算演武'), items: gsShown('计算演武', hits).map((t) =>
           gsItemHTML('calc', t.id, t.group || '计算', t.title, gsExcerpt(t.essence || gsFlat(t.formulas || ''), tokens, 96))
         ) });
       }
@@ -116,7 +121,7 @@ function gsBuild(raw) {
       const chapters = caseData().chapters || [];
       const hits = chapters.filter((ch) => gsHit(gsFlat(ch), tokens));
       if (hits.length) {
-        out.groups.push({ title: '案例擂场', count: hits.length, items: hits.slice(0, 5).map((ch) =>
+        out.groups.push({ title: '案例擂场', count: hits.length, limit: gsLimit('案例擂场'), items: gsShown('案例擂场', hits).map((ch) =>
           gsItemHTML('case', ch.id, '案例', ch.title, gsExcerpt(ch.how || gsFlat(ch.frameworks || ''), tokens, 96))
         ) });
       }
@@ -128,7 +133,7 @@ function gsBuild(raw) {
     if (typeof THESIS_TOPICS !== 'undefined' && Array.isArray(THESIS_TOPICS)) {
       const hits = THESIS_TOPICS.filter((t) => gsHit(gsFlat(t), tokens));
       if (hits.length) {
-        out.groups.push({ title: '论文工坊', count: hits.length, items: hits.slice(0, 4).map((t) =>
+        out.groups.push({ title: '论文工坊', count: hits.length, limit: gsLimit('论文工坊'), items: gsShown('论文工坊', hits).map((t) =>
           gsItemHTML('thesis', t.id, t.group || '论文', t.name, gsExcerpt(t.angle || (t.processes || []).join(' '), tokens, 96))
         ) });
       }
@@ -148,6 +153,14 @@ function gsHintHTML() {
     '</div>';
 }
 
+function gsMoreHTML(g) {
+  const lim = g.limit || g.items.length;
+  if (g.count <= lim) return '';
+  const open = g.items.length >= g.count;
+  return '<div class="gs-more-row"><button class="btn btn-paper btn-sm gs-more" data-act="gsearch-more" data-title="' + gsEsc(g.title) + '" data-on="' + (open ? '0' : '1') + '">' +
+    (open ? '收起（只看前 ' + lim + ' 条）' : '展开全部（共 ' + g.count + ' 条）') + '</button></div>';
+}
+
 function gsResultsHTML(res) {
   if (!res || !res.tokens || !res.tokens.length) return gsHintHTML();
   if (!res.groups.length) {
@@ -156,7 +169,7 @@ function gsResultsHTML(res) {
   return '<div class="gs-sum">共找到 ' + res.total + ' 条与「' + gsEsc(res.raw) + '」相关的内容</div>' +
     res.groups.map((g) => '<div class="gs-group"><div class="gs-group-head">' + gsEsc(g.title) +
       '<small>' + g.count + ' 条' + (g.count > g.items.length ? ' · 显示前 ' + g.items.length + ' 条' : '') + '</small></div>' +
-      g.items.join('') + '</div>').join('');
+      g.items.join('') + gsMoreHTML(g) + '</div>').join('');
 }
 
 function gsearchHTML() {
@@ -176,9 +189,28 @@ function gsearchLive() {
   if (!ui.modal || ui.modal.type !== 'gsearch') return;
   const el = document.getElementById('gsearch');
   if (!el) return;
+  if (String(el.value) !== String(ui.modal.query || '')) gsExpanded = {};
   ui.modal.query = el.value;
   const box = document.getElementById('gs-results');
   if (box) box.innerHTML = gsTokens(el.value).length ? gsResultsHTML(gsBuild(el.value)) : gsHintHTML();
+}
+
+function gsToggleGroup(title) {
+  if (!ui.modal || ui.modal.type !== 'gsearch') return;
+  const el = document.getElementById('gsearch');
+  const box = document.getElementById('gs-results');
+  if (!el || !box) return;
+  gsExpanded[title] = !gsExpanded[title];
+  const st = box.scrollTop;
+  box.innerHTML = gsTokens(el.value).length ? gsResultsHTML(gsBuild(el.value)) : gsHintHTML();
+  box.scrollTop = st;
+  const btns = box.querySelectorAll('[data-act="gsearch-more"]');
+  for (let i = 0; i < btns.length; i++) {
+    if (btns[i].getAttribute('data-title') === title) {
+      try { btns[i].focus({ preventScroll: true }); } catch (e2) { btns[i].focus(); }
+      break;
+    }
+  }
 }
 function gsearchTag(q) {
   const el = document.getElementById('gsearch');

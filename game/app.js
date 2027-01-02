@@ -1080,6 +1080,7 @@ document.addEventListener('click', function (e) {
     case 'gsearch-go': gsearchLive(); break;
     case 'gsearch-open': gsearchOpen(el.dataset.kind, el.dataset.id); break;
     case 'gsearch-tag': gsearchTag(el.dataset.q || ''); break;
+    case 'gsearch-more': if (typeof gsToggleGroup === 'function') gsToggleGroup(el.dataset.title || ''); break;
     case 'exam-retry-wrong': startExamRetry(); break;
     case 'view-exam-result': {
       examResult = save.exam.lastResult || null;
