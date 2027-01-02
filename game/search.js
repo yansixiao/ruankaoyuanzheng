@@ -163,7 +163,7 @@ function gsearchHTML() {
   const raw = (ui.modal && ui.modal.query) || '';
   return '<div class="modal-backdrop"><div class="modal-card wide gs-modal" role="dialog" aria-modal="true" aria-label="全局搜索">' +
     '<button class="modal-close" data-act="close-modal" aria-label="关闭">' + icon('close') + '</button>' +
-    '<div class="modal-head"><div><h3>' + icon('search') + ' 全局搜索</h3><p>题库 · 知识锦囊 · 十大管理 ITTO · 计算 · 案例 · 论文，一次搜全。</p></div></div>' +
+    '<div class="modal-head"><div><h3>' + icon('search') + ' 全局搜索</h3><p>题库 · 知识锦囊 · 十大管理 ITTO · 计算 · 案例 · 论文，一次搜全。快捷键 Ctrl+K 或 / 打开，Esc 关闭。</p></div></div>' +
     '<div class="modal-body">' +
       '<div class="gs-searchrow"><input id="gsearch" class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="输入关键词，如：挣值、干系人、关键路径、WBS" value="' + gsEsc(raw) + '" aria-label="搜索关键词">' +
       '<button class="btn btn-primary" data-act="gsearch-go">' + icon('search') + ' 搜索</button></div>' +

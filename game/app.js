@@ -1451,6 +1451,23 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 
+/* 全局搜索快捷键：Ctrl/⌘+K 任意位置；/ 在非输入框、无弹窗时；已被其它弹窗占用时让路 */
+document.addEventListener('keydown', function (e) {
+  if (!e) return;
+  const t = e.target || {};
+  const tag = (t.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  const isK = (e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey;
+  const isSlash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !typing;
+  if (!isK && !isSlash) return;
+  if (ui.modal && ui.modal.type !== 'gsearch') return;
+  e.preventDefault();
+  if (!(ui.modal && ui.modal.type === 'gsearch')) openModal('gsearch');
+  const ge = document.getElementById('gsearch');
+  if (ge) { ge.focus(); if (ge.select) ge.select(); }
+  else setTimeout(function () { const g2 = document.getElementById('gsearch'); if (g2) { g2.focus(); if (g2.select) g2.select(); } }, 40);
+});
+
 /* 修炼错题本/收藏夹关键词搜索：输入框里按 Enter 触发搜索 */
 document.addEventListener('keydown', function (e) {
   if (!e || e.key !== 'Enter') return;

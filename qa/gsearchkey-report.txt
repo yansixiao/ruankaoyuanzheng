@@ -1,0 +1,19 @@
+PASS 顶栏搜索按钮提示快捷键 — 全局搜索（Ctrl+K 或 /）
+PASS Ctrl+K 打开全局搜索
+PASS Ctrl+K 后焦点在搜索框
+PASS 弹窗提示快捷键与 Esc 关闭 — 题库 · 知识锦囊 · 十大管理 ITTO · 计算 · 案例 · 论文，一次搜全。快捷键 Ctrl+K 或 / 打开，
+PASS 快捷键打开后搜索正常
+PASS Esc 关闭搜索弹窗
+PASS / 打开全局搜索
+PASS / 未写入输入框且焦点正确 — value=""
+PASS 弹窗已开时 Ctrl+K 不叠加且聚焦搜索框
+PASS 章节弹窗打开时 Ctrl+K 不覆盖
+PASS 找到可输入的计算题 — finance
+PASS 输入框内 / 不触发搜索且正常输入
+PASS 输入框内 Ctrl+K 可打开搜索
+PASS 关闭搜索后回到演武页且输入框仍在
+PASS 手机 / 打开全局搜索
+PASS 手机搜索弹窗无横向溢出 — scrollWidth=390
+PASS 手机弹窗同样显示快捷键提示 — 题库 · 知识锦囊 · 十大管理 ITTO · 计算 · 案例 · 论文，一次搜全。快捷键 Ctrl
+
+GSEARCHKEY SUMMARY: 17/17 PASS, errors=0
