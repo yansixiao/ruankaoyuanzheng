@@ -203,6 +203,32 @@ function subnavBtn(tab, label, ic, cnt) {
   return '<button class="subnav-btn ' + (ui.practiceTab === tab ? 'active' : '') + '" data-act="practice-tab" data-tab="' + tab + '">' + icon(ic) + ' ' + label + (cnt !== '' && cnt != null ? '<span class="cnt">' + cnt + '</span>' : '') + '</button>';
 }
 
+function weakChaptersHTML() {
+  const rows = CH_WITH_Q.map((c) => {
+    const qs = CH_QS.get(c.id) || [];
+    let attempts = 0, right = 0;
+    for (const q of qs) {
+      const p = save.progress[q.id];
+      if (!p) continue;
+      attempts += (p.r || 0) + (p.w || 0);
+      right += (p.r || 0);
+    }
+    return { c, attempts, right, acc: attempts ? Math.round((right / attempts) * 100) : 0, wrong: chapterStats(c.id).wrong };
+  }).filter((x) => x.attempts >= 5).sort((a, b) => a.acc - b.acc || b.attempts - a.attempts || a.c.n - b.c.n).slice(0, 3);
+  const head = '<div class="weak-title">' + icon('target') + ' <b>薄弱章节推荐</b><small>按正确率从低到高排；每章答满 5 题次才会进入推荐。</small></div>';
+  if (!rows.length) {
+    return '<div class="weak-box">' + head + '<div class="weak-empty">先做几章：每章答满 5 题次后，这里会自动挑出最该补的章节，告诉你下一步先刷哪一章。</div></div>';
+  }
+  const list = rows.map((x) =>
+    '<div class="weak-row" style="--accent:' + (x.c.color || '#b48a45') + '">' +
+      '<span class="weak-glyph">' + esc(x.c.glyph) + '</span>' +
+      '<div class="weak-main"><b>' + chapterLabel(x.c) + ' · ' + esc(x.c.title) + '</b>' +
+      '<small>正确率 ' + x.acc + '% · 已做 ' + x.attempts + ' 题次 · 错题 ' + x.wrong + ' 道</small></div>' +
+      '<button class="btn btn-primary btn-sm weak-go" data-act="open-chapter" data-id="' + x.c.id + '">去补这一章 ' + icon('chevronRight') + '</button>' +
+    '</div>').join('');
+  return '<div class="weak-box">' + head + '<div class="weak-list">' + list + '</div></div>';
+}
+
 function masteryListHTML() {
   const rows = CH_WITH_Q.map((c) => {
     const s = chapterStats(c.id);
@@ -212,7 +238,7 @@ function masteryListHTML() {
       '<span class="mr-bar"><i style="width:' + s.pct + '%"></i></span></span>' +
     '</button>';
   }).join('');
-  return '<div class="mastery-list">' + rows + '</div><p class="muted" style="font-size:12px;margin-top:12px">点击任一章节可查看详情、闯关或挑战首领。第 21 章为计算专题提示，不在可作答章节内。</p>';
+  return weakChaptersHTML() + '<div class="mastery-list">' + rows + '</div><p class="muted" style="font-size:12px;margin-top:12px">点击任一章节可查看详情、闯关或挑战首领。第 21 章为计算专题提示，不在可作答章节内。</p>';
 }
 
 function practiceQueryTokens(query) {
