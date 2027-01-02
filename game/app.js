@@ -1454,6 +1454,11 @@ else init();
 /* 修炼错题本/收藏夹关键词搜索：输入框里按 Enter 触发搜索 */
 document.addEventListener('keydown', function (e) {
   if (!e || e.key !== 'Enter') return;
+  if (e.target && e.target.id === 'calc-answer') {
+    e.preventDefault();
+    if (view === 'dojo' && e.target && typeof calcCheck === 'function') calcCheck();
+    return;
+  }
   if (view !== 'practice') return;
   if (e.target && e.target.id === 'q-search') {
     e.preventDefault();

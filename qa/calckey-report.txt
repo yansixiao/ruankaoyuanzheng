@@ -1,0 +1,16 @@
+PASS found numeric calc question — finance
+PASS calc Enter hint shown — 输入数值后点「检查答案」，或按 Enter 检查答案；答对自动展开步骤，不会就先点「看解析」。
+PASS Enter on empty shows fill-first feedback — 先填一个数值再检查。
+PASS Enter on empty does not reveal
+PASS letter input via Enter rejected without bad result
+PASS Enter on wrong number shows bad result
+PASS Enter on correct answer accepted — ans=133
+PASS correct answer auto expands steps
+PASS revealed input is disabled
+PASS calc progress saved after Enter
+PASS Enter after revealed keeps state unchanged
+PASS mobile calc Enter hint shown — 输入数值后点「检查答案」，或按 Enter 检查答案；答对自动展开步骤，不会就先点「看解析」。
+PASS mobile calc no horizontal overflow — overflow=0
+PASS mobile Enter submits correct answer
+
+CALCKEY SUMMARY: 14/14 PASS, errors=0

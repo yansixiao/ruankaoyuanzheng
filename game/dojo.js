@@ -485,7 +485,8 @@ function calcDetailHTML() {
       '<div class="qtext">' + multiLine(it.q) + '</div>' +
       (isNum ?
         '<div class="calc-answer-row"><input class="dojo-input" id="calc-answer" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="输入数值" value="' + esc(revealed ? String(it.answerValue) : calcUI.input) + '"' + (revealed ? ' disabled' : '') + '/>' + (it.unit ? '<span class="dojo-unit">单位：' + esc(it.unit) + '</span>' : '') +
-        '<button class="btn btn-primary" data-act="calc-check"' + (revealed ? ' disabled' : '') + '>' + icon('check') + ' 检查答案</button></div>'
+        '<button class="btn btn-primary" data-act="calc-check"' + (revealed ? ' disabled' : '') + '>' + icon('check') + ' 检查答案</button></div>' +
+        '<div class="dojo-text-hint">输入数值后点「检查答案」，或按 Enter 检查答案；答对自动展开步骤，不会就先点「看解析」。</div>'
         : '<div class="dojo-text-hint">' + (revealed ? '' : '这是文字/框架类题目：先在草稿纸上列出要点，再点「看解析」对照。') + '</div>') +
       fb +
       (revealed ?
